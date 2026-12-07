@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>슈퍼히어로 관제 프로 · 카카오 실지도 뷰어</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b1120;
+      color: #f8fafc;
+      font-family: 'Malgun Gothic', -apple-system, sans-serif;
+      font-size: 12px;
+    }
+    #map {
+      width: 100%;
+      height: 100%;
+    }
+    .hud-top {
+      position: fixed;
+      top: 6px;
+      left: 6px;
+      right: 6px;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      pointer-events: none;
+    }
+    .hud-pill {
+      pointer-events: auto;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .hud-btns {
+      pointer-events: auto;
+      display: flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .hud-btn {
+      cursor: pointer;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid #475569;
+      color: #f8fafc;
+      border-radius: 6px;
+      padding: 4px 7px;
+      font-size: 10.5px;
+      font-weight: 700;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+    }
+    .hud-btn:hover { border-color: #38bdf8; color: #38bdf8; }
+
+    /* 카카오맵 커스텀 오버레이 핀 스타일 */
+    .sh-pin {
+      cursor: pointer;
+      padding: 3px 6px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.2;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+      border: 1.5px solid #34d399;
+      background: #064e3b;
+      color: #ffffff;
+      user-select: none;
+      transition: transform 0.12s ease;
+    }
+    .sh-pin:hover { transform: scale(1.07); }
+    .sh-pin.is-mgr {
+      background: #78350f;
+      border-color: #fbbf24;
+      color: #fef3c7;
+    }
+    .sh-pin.is-warn {
+      background: #713f12;
+      border-color: #fbbf24;
+    }
+    .sh-pin.is-urgent {
+      background: #7f1d1d;
+      border-color: #f87171;
+    }
+    .sh-pin.is-wait {
+      background: #991b1b;
+      border-color: #fca5a5;
+      color: #ffffff;
+      border-radius: 12px;
+      font-size: 10.5px;
+    }
+    .sh-pin.is-selected {
+      outline: 2.5px solid #38bdf8;
+      transform: scale(1.08);
+    }
+    .sh-pin.is-dimmed {
+      opacity: 0.35;
+    }
+
+    /* 초기 설정/오류 안내 오버레이 */
+    .notice-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: #0b1120;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 18px;
+      text-align: center;
+      gap: 10px;
+    }
+    .notice-card {
+      max-width: 340px;
+      width: 100%;
+      background: #111827;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 14px;
+      text-align: left;
+      line-height: 1.5;
+    }
+    .notice-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #fde047;
+      margin-bottom: 6px;
+    }
+    .notice-card code {
+      background: #1e293b;
+      padding: 1px 4px;
+      border-radius: 4px;
+      color: #7dd3fc;
+      word-break: break-all;
+    }
+    .notice-input-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .notice-input-row input {
+      flex: 1;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 11px;
+    }
+    .notice-input-row button {
+      cursor: pointer;
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid #3b82f6;
+      background: #2563eb;
+      color: #fff;
+      font-weight: 700;
+      font-size: 11px;
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+
+  <div id="hudTop" class="hud-top" style="display:none;">
+    <div id="hudSummary" class="hud-pill">🗺️ 카카오 실지도 연결됨</div>
+    <div class="hud-btns">
+      <button id="fitBoundsBtn" class="hud-btn" type="button">전체맞춤</button>
+      <button id="resetCenterBtn" class="hud-btn" type="button">지역중심</button>
+    </div>
+  </div>
+
+  <div id="noticeOverlay" class="notice-overlay">
+    <div class="notice-card">
+      <div id="noticeTitle" class="notice-title">🗺️ 카카오 실지도 초기화 중...</div>
+      <div id="noticeBody" style="font-size:11px;color:#cbd5e1;">
+        잠시만 기다려 주세요.
+      </div>
+      <div id="manualKeyRow" class="notice-input-row" style="display:none;">
+        <input id="manualKeyInput" type="text" placeholder="카카오 JavaScript 앱 키 입력" />
+        <button id="manualKeyApplyBtn" type="button">적용</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // [선택사항] HTML에 직접 키를 고정해두고 싶으면 아래 따옴표 안에 JavaScript 앱 키를 넣어도 됩니다.
+      const EMBEDDED_DEFAULT_KAKAO_JS_KEY = '';
+
+      const CITY_CENTERS = {
+        '진주': { lat: 35.1802, lng: 128.1076, level: 6 },
+        '사천': { lat: 35.0038, lng: 128.0642, level: 7 },
+        '창원': { lat: 35.2280, lng: 128.6811, level: 7 },
+        '김해': { lat: 35.2285, lng: 128.8894, level: 7 },
+        '거제': { lat: 34.8806, lng: 128.6211, level: 7 },
+        '통영': { lat: 34.8544, lng: 128.4332, level: 7 },
+        '양산': { lat: 35.3350, lng: 129.0372, level: 7 },
+        '부산': { lat: 35.1796, lng: 129.0756, level: 7 },
+        '서울': { lat: 37.5665, lng: 126.9780, level: 7 }
+      };
+
+      const GEO_CACHE_KEY = 'sh_kakao_geo_cache_v1';
+      const LOCAL_APPKEY_KEY = 'sh_kakao_viewer_appkey_v1';
+
+      const params = new URLSearchParams(window.location.search);
+      const urlAppKey = String(params.get('appkey') || '').trim();
+      const savedLocalKey = (function () {
+        try { return String(localStorage.getItem(LOCAL_APPKEY_KEY) || '').trim(); } catch (e) { return ''; }
+      })();
+      const activeAppKey = urlAppKey || EMBEDDED_DEFAULT_KAKAO_JS_KEY || savedLocalKey;
+      let activeRegion = String(params.get('region') || '진주시').trim() || '진주시';
+
+      let map = null;
+      let geocoder = null;
+      let mapReady = false;
+      let activeOverlays = [];
+      let activePolylines = [];
+      let lastPayload = null;
+      let lastRenderDigest = '';
+      let lastPannedFilter = '';
+      let geoCache = loadGeoCache();
+      const inFlightGeo = {};
+
+      function loadGeoCache() {
+        try {
+          const raw = localStorage.getItem(GEO_CACHE_KEY);
+          const parsed = raw ? JSON.parse(raw) : {};
+          return (parsed && typeof parsed === 'object') ? parsed : {};
+        } catch (e) {
+          return {};
+        }
+      }
+
+      function saveGeoCache() {
+        try {
+          const keys = Object.keys(geoCache);
+          if (keys.length > 600) {
+            const trimmed = {};
+            keys.slice(keys.length - 450).forEach(function (k) { trimmed[k] = geoCache[k]; });
+            geoCache = trimmed;
+          }
+          localStorage.setItem(GEO_CACHE_KEY, JSON.stringify(geoCache));
+        } catch (e) {}
+      }
+
+      function escapeHtml(s) {
+        return String(s || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function showNotice(title, bodyHtml, showKeyInput) {
+        const ov = document.getElementById('noticeOverlay');
+        const tEl = document.getElementById('noticeTitle');
+        const bEl = document.getElementById('noticeBody');
+        const kRow = document.getElementById('manualKeyRow');
+        if (tEl) tEl.textContent = title;
+        if (bEl) bEl.innerHTML = bodyHtml;
+        if (kRow) kRow.style.display = showKeyInput ? 'flex' : 'none';
+        if (ov) ov.style.display = 'flex';
+      }
+
+      function hideNotice() {
+        const ov = document.getElementById('noticeOverlay');
+        const hud = document.getElementById('hudTop');
+        if (ov) ov.style.display = 'none';
+        if (hud) hud.style.display = 'flex';
+      }
+
+      function getRegionCenter(regionName) {
+        const r = String(regionName || '진주시');
+        const keys = Object.keys(CITY_CENTERS);
+        for (let i = 0; i < keys.length; i += 1) {
+          if (r.indexOf(keys[i]) !== -1) return CITY_CENTERS[keys[i]];
+        }
+        return CITY_CENTERS['진주'];
+      }
+
+      function cleanAddrQuery(addr, regionFallback) {
+        let s = String(addr || '').replace(/\s+/g, ' ').trim();
+        if (!s || s === '-') return '';
+        // 괄호 안 불필요 상세 메모 제거하되 도로명/지번 유지
+        s = s.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+        const region = String(regionFallback || activeRegion || '진주시').trim();
+        const shortBase = region.replace(/(특별자치시|특별자치도|특별시|광역시|시|군|구)$/, '');
+        if (shortBase && s.indexOf(shortBase) === -1 && !/(도|특별시|광역시|시|군)\s/.test(s)) {
+          s = region + ' ' + s;
+        }
+        return s;
+      }
+
+      function geocodeAddress(rawAddr, regionName) {
+        return new Promise(function (resolve) {
+          const q = cleanAddrQuery(rawAddr, regionName);
+          if (!q || !geocoder) {
+            resolve(null);
+            return;
+          }
+          if (geoCache[q] && Number.isFinite(geoCache[q].lat) && Number.isFinite(geoCache[q].lng)) {
+            resolve(geoCache[q]);
+            return;
+          }
+          if (inFlightGeo[q]) {
+            inFlightGeo[q].push(resolve);
+            return;
+          }
+          inFlightGeo[q] = [resolve];
+
+          geocoder.addressSearch(q, function (result, status) {
+            let pt = null;
+            if (status === kakao.maps.services.Status.OK && result && result[0]) {
+              const lat = parseFloat(result[0].y);
+              const lng = parseFloat(result[0].x);
+              if (Number.isFinite(lat) && Number.isFinite(lng)) {
+                pt = { lat: lat, lng: lng };
+                geoCache[q] = pt;
+                saveGeoCache();
+              }
+            }
+            const cbs = inFlightGeo[q] || [];
+            delete inFlightGeo[q];
+            cbs.forEach(function (fn) { fn(pt); });
+          });
+        });
+      }
+
+      function clearMapLayers() {
+        activeOverlays.forEach(function (ov) { ov.setMap(null); });
+        activePolylines.forEach(function (pl) { pl.setMap(null); });
+        activeOverlays = [];
+        activePolylines = [];
+      }
+
+      function fitAllMarkers() {
+        if (!map || !activeOverlays.length) {
+          const c = getRegionCenter(activeRegion);
+          if (map) {
+            map.setCenter(new kakao.maps.LatLng(c.lat, c.lng));
+            map.setLevel(c.level);
+          }
+          return;
+        }
+        const bounds = new kakao.maps.LatLngBounds();
+        activeOverlays.forEach(function (ov) {
+          const pos = ov.getPosition();
+          if (pos) bounds.extend(pos);
+        });
+        map.setBounds(bounds, 44, 24, 24, 24);
+      }
+
+      async function renderMapData(payload) {
+        if (!mapReady || !map || !payload) return;
+        lastPayload = payload;
+        if (payload.region) activeRegion = String(payload.region).trim() || activeRegion;
+
+        const digest = JSON.stringify({
+          r: activeRegion,
+          sr: Boolean(payload.showRoutes),
+          sf: payload.selectedFilter || '',
+          a: (payload.actors || []).map(function (x) {
+            return [x.name, x.totalRemMin, x.maxOverrun, x.currAddr, (x.calls || []).length];
+          }),
+          w: (payload.waitingOrders || []).map(function (w) {
+            return [w.store, w.status, w.addr];
+          })
+        });
+        if (digest === lastRenderDigest) return;
+        lastRenderDigest = digest;
+
+        const actors = Array.isArray(payload.actors) ? payload.actors : [];
+        const waitingOrders = Array.isArray(payload.waitingOrders) ? payload.waitingOrders : [];
+        const showRoutes = payload.showRoutes !== false;
+        const selectedFilter = String(payload.selectedFilter || '').trim();
+
+        const hudEl = document.getElementById('hudSummary');
+        const mgrCnt = actors.filter(function (a) { return a.isManager; }).length;
+        const rdrCnt = actors.filter(function (a) { return !a.isManager; }).length;
+        if (hudEl) {
+          hudEl.textContent =
+            '🗺️ ' + activeRegion + ' · 👑' + mgrCnt + ' · 🏍' + rdrCnt + ' · 🔴대기 ' + waitingOrders.length;
+        }
+
+        // 모든 주소를 병렬 지오코딩 (캐시 적중 시 즉시 반환)
+        const geoTasks = [];
+        const resolvedActors = [];
+        const resolvedWaiting = [];
+
+        actors.forEach(function (act) {
+          const entry = { act: act, currPt: null, callPts: [] };
+          resolvedActors.push(entry);
+          geoTasks.push(
+            geocodeAddress(act.currAddr, activeRegion).then(function (pt) {
+              entry.currPt = pt;
+            })
+          );
+          if (showRoutes && Array.isArray(act.calls)) {
+            act.calls.forEach(function (c, idx) {
+              const pair = { sPt: null, dPt: null };
+              entry.callPts[idx] = pair;
+              geoTasks.push(
+                geocodeAddress(c.storeAddr, activeRegion).then(function (pt) { pair.sPt = pt; })
+              );
+              geoTasks.push(
+                geocodeAddress(c.destAddr, activeRegion).then(function (pt) { pair.dPt = pt; })
+              );
+            });
+          }
+        });
+
+        waitingOrders.slice(0, 25).forEach(function (w) {
+          const entry = { w: w, pt: null };
+          resolvedWaiting.push(entry);
+          geoTasks.push(
+            geocodeAddress(w.addr, activeRegion).then(function (pt) {
+              entry.pt = pt;
+            })
+          );
+        });
+
+        await Promise.all(geoTasks);
+
+        // 만약 기다리는 사이 최신 데이터가 또 들어왔다면 구버전 렌더 중단
+        if (lastPayload !== payload) return;
+
+        clearMapLayers();
+
+        let focusPos = null;
+
+        // 1) 이동 동선 라인 그리기
+        if (showRoutes) {
+          resolvedActors.forEach(function (ra) {
+            const act = ra.act;
+            const isMatch = !selectedFilter || act.name === selectedFilter || act.zoneName === selectedFilter;
+            const strokeColor = act.isManager ? '#f59e0b' : '#2563eb';
+            ra.callPts.forEach(function (pair) {
+              if (!pair || !pair.sPt || !pair.dPt) return;
+              const line = new kakao.maps.Polyline({
+                path: [
+                  new kakao.maps.LatLng(pair.sPt.lat, pair.sPt.lng),
+                  new kakao.maps.LatLng(pair.dPt.lat, pair.dPt.lng)
+                ],
+                strokeWeight: isMatch ? 3.5 : 1.5,
+                strokeColor: strokeColor,
+                strokeOpacity: isMatch ? 0.85 : 0.22,
+                strokeStyle: 'shortdash'
+              });
+              line.setMap(map);
+              activePolylines.push(line);
+            });
+          });
+        }
+
+        // 2) 미배차 대기 콜 핀
+        resolvedWaiting.forEach(function (rw) {
+          if (!rw.pt) return;
+          const w = rw.w;
+          const pos = new kakao.maps.LatLng(rw.pt.lat, rw.pt.lng);
+          const isMatch = !selectedFilter || w.zoneName === selectedFilter;
+          const shortStore = String(w.store || '대기').replace(/^\[[^\]]+\]\s*/, '').slice(0, 7);
+
+          const wrap = document.createElement('div');
+          wrap.className = 'sh-pin is-wait' + (!isMatch ? ' is-dimmed' : '');
+          wrap.textContent = '🔴 ' + shortStore + (w.pickupMin !== null && w.pickupMin !== undefined ? (' ' + w.pickupMin + '분') : '');
+          wrap.title = '[' + (w.status || '대기') + '] ' + (w.store || '') + ' (' + (w.addr || '') + ')';
+          wrap.addEventListener('click', function () {
+            window.parent.postMessage({
+              type: 'SUPERHERO_MAP_SELECT',
+              filterValue: w.zoneName || ''
+            }, '*');
+          });
+
+          const ov = new kakao.maps.CustomOverlay({
+            position: pos,
+            content: wrap,
+            yAnchor: 1.05,
+            zIndex: 5
+          });
+          ov.setMap(map);
+          activeOverlays.push(ov);
+        });
+
+        // 3) 수행 중 관리자/기사 핀 (동일 좌표 겹침 살짝 분산)
+        const coordSlots = {};
+        resolvedActors.forEach(function (ra) {
+          const act = ra.act;
+          const pt = ra.currPt || (ra.callPts[0] && (ra.callPts[0].sPt || ra.callPts[0].dPt));
+          if (!pt) return;
+
+          const cKey = pt.lat.toFixed(4) + ',' + pt.lng.toFixed(4);
+          const slot = coordSlots[cKey] || 0;
+          coordSlots[cKey] = slot + 1;
+          const jitterLat = slot > 0 ? Math.sin(slot * 1.7) * 0.00055 : 0;
+          const jitterLng = slot > 0 ? Math.cos(slot * 1.7) * 0.00070 : 0;
+          const pos = new kakao.maps.LatLng(pt.lat + jitterLat, pt.lng + jitterLng);
+
+          const isSelected = Boolean(selectedFilter) && (act.name === selectedFilter || act.zoneName === selectedFilter);
+          const isDimmed = Boolean(selectedFilter) && !isSelected;
+          if (isSelected && !focusPos) focusPos = pos;
+
+          let cls = 'sh-pin';
+          if (act.isManager) cls += ' is-mgr';
+          else if (act.maxOverrun >= 15) cls += ' is-urgent';
+          else if (act.maxOverrun >= 10) cls += ' is-warn';
+          if (isSelected) cls += ' is-selected';
+          if (isDimmed) cls += ' is-dimmed';
+
+          const shortName = String(act.name || '').replace(/🪶/g, '').replace(/\[[^\]]+\]/g, '').trim().slice(0, 4);
+          const wrap = document.createElement('div');
+          wrap.className = cls;
+          wrap.textContent = (act.isManager ? '👑' : '🏍') + shortName + ' ' + act.totalRemMin + '분';
+          wrap.title = act.name + ' (' + (act.calls ? act.calls.length : 0) + '건 · 완료예정 ' + (act.totalFinishClock || '') + ')';
+          wrap.addEventListener('click', function () {
+            window.parent.postMessage({
+              type: 'SUPERHERO_MAP_SELECT',
+              filterValue: act.name
+            }, '*');
+          });
+
+          const ov = new kakao.maps.CustomOverlay({
+            position: pos,
+            content: wrap,
+            yAnchor: 1.1,
+            zIndex: act.isManager ? 15 : 10
+          });
+          ov.setMap(map);
+          activeOverlays.push(ov);
+        });
+
+        if (selectedFilter && selectedFilter !== lastPannedFilter && focusPos) {
+          lastPannedFilter = selectedFilter;
+          map.panTo(focusPos);
+        } else if (!selectedFilter) {
+          lastPannedFilter = '';
+        }
+      }
+
+      function initKakaoSdk(keyToUse) {
+        if (!keyToUse) {
+          showNotice(
+            '🔑 카카오 JavaScript 앱 키 필요',
+            '확장 프로그램 사이드 패널의 <b>[⚙️ 지도키]</b>에서 <b>GitHub Pages 주소</b>와 <b>카카오 JavaScript 앱 키</b>를 저장해 주세요.<br/><br/>' +
+            '현재 페이지 도메인:<br/><code>' + escapeHtml(window.location.origin) + '</code><br/>' +
+            '※ 카카오 디벨로퍼스 → 플랫폼(Web)에 위 도메인을 등록하고 <b>카카오맵 활성화(ON)</b>를 켜야 합니다.',
+            true
+          );
+          return;
+        }
+
+        const script = document.createElement('script');
+        script.src = 'https://dapi.kakao.com/v2/maps/sdk.js?appkey=' + encodeURIComponent(keyToUse) + '&libraries=services&autoload=false';
+        script.async = true;
+
+        script.onload = function () {
+          if (typeof kakao === 'undefined' || !kakao.maps || !kakao.maps.load) {
+            showNotice(
+              '⚠️ 카카오맵 SDK 로드 실패',
+              '카카오 디벨로퍼스에서 아래 2가지를 확인해 주세요:<br/>' +
+              '1) <b>카카오맵</b> 사용 설정이 <b>ON(활성화)</b>인지 확인<br/>' +
+              '2) 플랫폼 → Web 도메인에 <code>' + escapeHtml(window.location.origin) + '</code> 등록 확인<br/>' +
+              '3) REST API 키가 아닌 <b>JavaScript 키</b>를 입력했는지 확인',
+              true
+            );
+            return;
+          }
+          kakao.maps.load(function () {
+            const c = getRegionCenter(activeRegion);
+            const mapContainer = document.getElementById('map');
+            map = new kakao.maps.Map(mapContainer, {
+              center: new kakao.maps.LatLng(c.lat, c.lng),
+              level: c.level
+            });
+            map.addControl(new kakao.maps.ZoomControl(), kakao.maps.ControlPosition.RIGHT);
+            geocoder = new kakao.maps.services.Geocoder();
+            mapReady = true;
+            hideNotice();
+
+            // 현재 지역이 프리셋 외 도시라면 주소 검색으로 중심 이동
+            if (!Object.keys(CITY_CENTERS).some(function (k) { return activeRegion.indexOf(k) !== -1; })) {
+              geocodeAddress(activeRegion, activeRegion).then(function (pt) {
+                if (pt && map) map.setCenter(new kakao.maps.LatLng(pt.lat, pt.lng));
+              });
+            }
+
+            window.parent.postMessage({ type: 'SUPERHERO_MAP_READY' }, '*');
+            if (lastPayload) {
+              renderMapData(lastPayload);
+            }
+          });
+        };
+
+        script.onerror = function () {
+          showNotice(
+            '⚠️ 카카오 지도 불러오기 차단됨 (401/403)',
+            '카카오 디벨로퍼스 설정을 확인해 주세요:<br/>' +
+            '1) <b>카카오맵 → 활성화 설정 ON</b><br/>' +
+            '2) <b>플랫폼 → Web 사이트 도메인</b>에 <code>' + escapeHtml(window.location.origin) + '</code> 추가<br/>' +
+            '3) 앱 키가 <b>JavaScript 키</b>가 맞는지 확인',
+            true
+          );
+        };
+
+        document.head.appendChild(script);
+      }
+
+      window.addEventListener('message', function (ev) {
+        const msg = ev && ev.data;
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'SUPERHERO_MAP_DATA' && msg.payload) {
+          renderMapData(msg.payload);
+        }
+      });
+
+      const fitBtn = document.getElementById('fitBoundsBtn');
+      if (fitBtn) fitBtn.addEventListener('click', fitAllMarkers);
+
+      const resetBtn = document.getElementById('resetCenterBtn');
+      if (resetBtn) {
+        resetBtn.addEventListener('click', function () {
+          if (!map) return;
+          const c = getRegionCenter(activeRegion);
+          map.setCenter(new kakao.maps.LatLng(c.lat, c.lng));
+          map.setLevel(c.level);
+        });
+      }
+
+      const manualBtn = document.getElementById('manualKeyApplyBtn');
+      const manualInp = document.getElementById('manualKeyInput');
+      if (manualBtn && manualInp) {
+        manualBtn.addEventListener('click', function () {
+          const val = manualInp.value.trim();
+          if (!val) return;
+          try { localStorage.setItem(LOCAL_APPKEY_KEY, val); } catch (e) {}
+          const nextUrl = new URL(window.location.href);
+          nextUrl.searchParams.set('appkey', val);
+          window.location.href = nextUrl.toString();
+        });
+      }
+
+      initKakaoSdk(activeAppKey);
+    })();
+  </script>
+</body>
+</html>
