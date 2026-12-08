@@ -386,6 +386,76 @@
       font-size: 12px;
       z-index: 30;
     }
+  
+    /* [v4.39.0] 좌측큰지도 권역 신호등 + 기사 30분 타임라인 바 + 미배차 Top 3 추천 카드 */
+    .hud-zone-bar {
+      position: absolute;
+      top: 38px;
+      left: 6px;
+      right: 6px;
+      z-index: 19;
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+    .hud-zchip {
+      pointer-events: auto;
+      cursor: pointer;
+      padding: 2px 7px;
+      border-radius: 10px;
+      font-size: 10px;
+      font-weight: 800;
+      background: rgba(255,255,255,0.95);
+      border: 1.5px solid #cbd5e1;
+      color: #0f172a;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+    }
+    .hud-zchip.sig-red { background: #fef2f2; border-color: #ef4444; color: #991b1b; }
+    .hud-zchip.sig-yellow { background: #fffbeb; border-color: #f59e0b; color: #92400e; }
+    .hud-zchip.sig-green { background: #ecfdf5; border-color: #10b981; color: #065f46; }
+    .rs-gantt-wrap {
+      margin-top: 4px;
+      height: 7px;
+      width: 100%;
+      background: #e2e8f0;
+      border-radius: 4px;
+      overflow: hidden;
+      display: flex;
+      gap: 1px;
+    }
+    .rs-gantt-seg {
+      height: 100%;
+      border-radius: 2px;
+      min-width: 6%;
+    }
+    .rs-gantt-seg.pkp { background: #3b82f6; }
+    .rs-gantt-seg.dsp { background: #22c55e; }
+    .rs-gantt-seg.vroong { background: #00c73c; }
+    .rs-gantt-seg.urgent { background: #ef4444; }
+    .wait-top3-box {
+      margin: 6px;
+      padding: 7px 8px;
+      border-radius: 7px;
+      background: #fffbeb;
+      border: 1.5px solid #f59e0b;
+      display: none;
+    }
+    .wait-top3-box.is-vroong {
+      background: #f0fdf4;
+      border-color: #00c73c;
+    }
+    .wait-top3-item {
+      cursor: pointer;
+      margin-top: 4px;
+      padding: 4px 6px;
+      border-radius: 5px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      font-size: 10.5px;
+    }
+    .wait-top3-item:hover { border-color: #2563eb; background: #eff6ff; }
+
   </style>
 </head>
 <body>
@@ -400,6 +470,7 @@
           <button id="toggleSidebarBtn" class="hud-btn" type="button">👥 기사목록</button>
         </div>
       </div>
+      <div id="hudZoneBar" class="hud-zone-bar"></div>
       <div id="map"></div>
     </div>
     <aside id="riderSidebar" class="rider-sidebar">
@@ -410,6 +481,7 @@
       <div class="rs-sub">
         <span id="rsSummaryText">기사 클릭 시 수행 콜·부릉·최적코스 표시</span>
       </div>
+      <div id="waitTop3Box" class="wait-top3-box"></div>
       <div id="rsList" class="rs-list"></div>
     </aside>
   </div>
@@ -459,7 +531,10 @@
       let lastRegion = initRegion;
       let latestPayload = null;
       let localSelectedFilter = '';
+      let selectedWaitingOrderKey = '';
       let lastAutoFitFilter = '';
+      const hudZoneBar = document.getElementById('hudZoneBar');
+      const waitTop3Box = document.getElementById('waitTop3Box');
       let sidebarUserToggled = false;
       const isPopupBigMap = Boolean(window.opener && window.opener !== window) || window.innerWidth >= 600;
 
@@ -865,6 +940,72 @@
         }
       }
 
+      function renderWaitingTop3Box(waitingOrders) {
+        if (!waitTop3Box) return;
+        if (!selectedWaitingOrderKey) {
+          waitTop3Box.style.display = 'none';
+          return;
+        }
+        const target = (waitingOrders || []).find(function (w) { return w && w.key === selectedWaitingOrderKey; });
+        if (!target) {
+          waitTop3Box.style.display = 'none';
+          return;
+        }
+        const top3 = Array.isArray(target.top3Assignees) ? target.top3Assignees : [];
+        const isV = Boolean(target.isVroong);
+        waitTop3Box.className = 'wait-top3-box' + (isV ? ' is-vroong' : '');
+        waitTop3Box.style.display = 'block';
+
+        const hdrTitle = (isV ? '🟢 [부릉 콜 · 선택기사 Top 3] ' : '🎯 [최적 배정 기사 Top 3] ') + String(target.store || '-').replace(/^\[부릉\]/, '').slice(0, 14);
+        const subRoute = (target.storeZone || '') + ' → ' + (target.destZone || shortAddr(target.destAddr || '')) +
+          (target.fare ? (' · ' + Number(target.fare).toLocaleString() + '원') : '');
+
+        let bodyHtml = '';
+        if (!top3.length) {
+          bodyHtml = '<div style="margin-top:4px;font-size:10px;color:#b45309;font-weight:700;">' +
+            (isV ? '⚠️ 부릉 연계 선택 기사 중 여유 인원이 없습니다. (SPC 전환 권장 또는 부릉 연계 기사를 추가 선택해 주세요)' : '현재 지연 없이 배정 가능한 실활동 기사가 없습니다.') +
+            '</div>';
+        } else {
+          bodyHtml = top3.map(function (c, i) {
+            const ovCls = c.maxOverrun >= 10 ? 'eta-urgent' : (c.maxOverrun > 0 ? 'eta-warn' : 'eta-ok');
+            const ovTxt = c.maxOverrun > 0 ? ('+' + c.maxOverrun + '분 초과') : '지연없음✅';
+            const vSafe = c.vroongSafeMargin !== null ? (' · 59분여유 ' + c.vroongSafeMargin + '분') : '';
+            return (
+              '<div class="wait-top3-item" data-top-rider="' + escapeHtml(c.riderName) + '">' +
+                '<div style="display:flex;justify-content:space-between;font-weight:800;">' +
+                  '<span>' + (i + 1) + '위 ' + escapeHtml(c.riderName.replace(/🪶/g, '').trim()) + ' (' + c.currCount + '/' + c.maxCap + '건)</span>' +
+                  '<span style="color:#0369a1;">+' + c.extraMin + '분 · ' + Math.round(c.hourlyWon / 1000) + '천/h</span>' +
+                '</div>' +
+                '<div style="margin-top:2px;color:#475569;font-size:9.8px;">' +
+                  '현재 ' + escapeHtml(c.zone || '-') + ' (' + c.distKm + 'km) · 합산 ' + c.totalFare.toLocaleString() + '원 · <span class="' + ovCls + '">' + ovTxt + '</span>' + vSafe +
+                '</div>' +
+              '</div>'
+            );
+          }).join('');
+        }
+
+        waitTop3Box.innerHTML =
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">' +
+            '<strong style="font-size:11px;color:' + (isV ? '#065f46' : '#92400e') + ';">' + escapeHtml(hdrTitle) + '</strong>' +
+            '<button type="button" id="closeWaitTop3Btn" class="rs-reset-btn" style="background:#64748b;border-color:#64748b;">닫기</button>' +
+          '</div>' +
+          '<div style="font-size:10px;color:#334155;margin-top:2px;">' + escapeHtml(subRoute) + '</div>' +
+          bodyHtml;
+
+        const closeBtn = document.getElementById('closeWaitTop3Btn');
+        if (closeBtn) {
+          closeBtn.addEventListener('click', function () {
+            selectedWaitingOrderKey = '';
+            waitTop3Box.style.display = 'none';
+          });
+        }
+        waitTop3Box.querySelectorAll('.wait-top3-item[data-top-rider]').forEach(function (el) {
+          el.addEventListener('click', function () {
+            setSelectedFilter(el.getAttribute('data-top-rider') || '', true);
+          });
+        });
+      }
+
       async function renderMapData(payload) {
         if (!map || !payload) return;
         latestPayload = payload;
@@ -884,6 +1025,19 @@
           : rawActors.filter(function (a) { return !a.isOtherBranch; });
         const waitingOrders = Array.isArray(payload.waitingOrders) ? payload.waitingOrders : [];
 
+        if (hudZoneBar && Array.isArray(payload.zoneSignals)) {
+          hudZoneBar.innerHTML = payload.zoneSignals.slice(0, 8).map(function (s) {
+            return '<span class="hud-zchip sig-' + s.level + '" data-hz="' + escapeHtml(s.zone) + '">' +
+              s.icon + ' ' + escapeHtml(s.zone) + ' 미' + s.waiting + '/대' + s.standby +
+              (s.returning10m > 0 ? ('/복' + s.returning10m) : '') + '</span>';
+          }).join('');
+          hudZoneBar.querySelectorAll('.hud-zchip[data-hz]').forEach(function (el) {
+            el.addEventListener('click', function () {
+              setSelectedFilter(el.getAttribute('data-hz') || '', true);
+            });
+          });
+        }
+        renderWaitingTop3Box(waitingOrders);
         renderRightRiderSidebar(actors, localSelectedFilter, showOther);
 
         const actorTasks = actors.map(async function (act) {
@@ -960,10 +1114,17 @@
             pinEl.style.opacity = String(isWaitMatch ? (isRcv && !isVroong ? 0.45 : 1) : 0.12);
             const shortStore = String(w.store || '-').replace(/^\[부릉\]/, '').replace(/^\[[^\]]+\]\s*/, '').slice(0, 7);
             const pTxt = (w.pickupMin !== null && w.pickupMin !== undefined) ? (' ' + w.pickupMin + '분') : '';
-            pinEl.innerHTML = (isVroong ? '🟢[부릉]' : (isRcv ? '⚪' : '🟠')) + escapeHtml(shortStore) + escapeHtml(pTxt);
-            pinEl.title = '[' + (w.status || '') + '] ' + (w.store || '') + (w.destAddr ? (' → ' + w.destAddr) : '');
+            const cookTagW = (w.cookDelayMin >= 5) ? ('🔥+' + w.cookDelayMin) : '';
+            const retTagW = w.isOutskirtReturn ? '🔄' : '';
+            pinEl.innerHTML = (isVroong ? '🟢[부릉]' : (isRcv ? '⚪' : '🟠')) + retTagW + escapeHtml(shortStore) + escapeHtml(pTxt) + (cookTagW ? (' ' + cookTagW) : '');
+            pinEl.title = '[' + (w.status || '') + '] ' + (w.store || '') + (w.destAddr ? (' → ' + w.destAddr) : '') + ' · 클릭 시 최적 배정 기사 Top 3 보기';
             pinEl.onclick = function () {
-              setSelectedFilter(w.zoneName || '', true);
+              selectedWaitingOrderKey = (selectedWaitingOrderKey === w.key) ? '' : (w.key || '');
+              renderWaitingTop3Box(waitingOrders);
+              if (selectedWaitingOrderKey && !sidebarEl.classList.contains('open') && window.innerWidth >= 500) {
+                sidebarEl.classList.add('open');
+                toggleSidebarBtn.classList.add('active');
+              }
             };
             const ov = new kakao.maps.CustomOverlay({
               position: new kakao.maps.LatLng(sPt.lat, sPt.lng),
