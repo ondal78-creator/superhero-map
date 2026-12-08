@@ -41,17 +41,18 @@
       align-items: center;
       gap: 4px;
       pointer-events: none;
+      flex-wrap: wrap;
     }
     .hud-pill {
       pointer-events: auto;
-      background: rgba(255, 255, 255, 0.95);
+      background: rgba(255, 255, 255, 0.96);
       border: 1px solid #94a3b8;
       color: #0f172a;
       border-radius: 6px;
       padding: 4px 8px;
       font-size: 11px;
-      font-weight: 700;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+      font-weight: 800;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.22);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -61,6 +62,7 @@
       display: flex;
       gap: 4px;
       flex-shrink: 0;
+      flex-wrap: wrap;
     }
     .hud-btn {
       cursor: pointer;
@@ -68,17 +70,18 @@
       border: 1px solid #475569;
       color: #f8fafc;
       border-radius: 6px;
-      padding: 4px 7px;
+      padding: 4px 8px;
       font-size: 10.5px;
       font-weight: 700;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.25);
     }
     .hud-btn:hover { border-color: #38bdf8; color: #38bdf8; }
     .hud-btn.active { background: #1d4ed8; border-color: #60a5fa; color: #ffffff; }
+    .hud-btn.other-on { background: #475569; border-color: #cbd5e1; color: #ffffff; }
 
-    /* 큰 지도(전체 지도) 우측 우리 기사 사이드바 */
+    /* 큰 지도(좌측큰지도) 우측 기사 현황 & 클릭 시 콜·최적코스 상세 사이드바 */
     .rider-sidebar {
-      width: 268px;
+      width: 318px;
       height: 100%;
       background: #ffffff;
       color: #0f172a;
@@ -102,7 +105,7 @@
     .rs-sub {
       padding: 5px 10px;
       font-size: 10.5px;
-      color: #475569;
+      color: #334155;
       background: #f8fafc;
       border-bottom: 1px solid #e2e8f0;
       display: flex;
@@ -115,26 +118,27 @@
       padding: 6px;
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 6px;
       background: #f8fafc;
     }
     .rs-card {
       cursor: pointer;
       background: #ffffff;
       border: 1px solid #cbd5e1;
-      border-left: 4px solid #3b82f6;
+      border-left: 5px solid #3b82f6;
       border-radius: 7px;
       padding: 6px 8px;
       transition: all 0.12s ease;
     }
     .rs-card:hover { border-color: #2563eb; background: #eff6ff; }
     .rs-card.is-selected {
-      background: #dbeafe;
+      background: #f0f9ff;
       border-color: #1d4ed8;
-      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25);
+      box-shadow: 0 2px 10px rgba(37, 99, 235, 0.2);
     }
     .rs-card.is-dimmed { opacity: 0.45; }
     .rs-card.is-standby { border-left-color: #94a3b8; }
+    .rs-card.is-other-branch { background: #f8fafc; border-left-color: #64748b; }
     .rs-card-top {
       display: flex;
       justify-content: space-between;
@@ -144,8 +148,17 @@
       font-size: 11.5px;
       color: #0f172a;
     }
+    .rs-color-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 4px;
+      vertical-align: middle;
+      border: 1px solid rgba(15,23,42,0.25);
+    }
     .rs-badge {
-      padding: 1px 5px;
+      padding: 1px 6px;
       border-radius: 4px;
       font-size: 10px;
       font-weight: 800;
@@ -156,15 +169,37 @@
     .rs-badge.standby { background: #e2e8f0; color: #475569; }
     .rs-badge.warn { background: #fef3c7; color: #92400e; }
     .rs-badge.urgent { background: #fee2e2; color: #991b1b; }
+
     .rs-call-row {
-      margin-top: 3px;
-      padding: 3px 5px;
-      border-radius: 4px;
+      margin-top: 4px;
+      padding: 4px 6px;
+      border-radius: 5px;
       background: #f8fafc;
       border: 1px solid #e2e8f0;
       font-size: 10.5px;
       color: #1e293b;
-      line-height: 1.35;
+      line-height: 1.4;
+    }
+    .rs-call-row.is-vroong {
+      background: #f0fdf4;
+      border-color: #4ade80;
+      border-left: 3px solid #00c73c;
+    }
+    .rs-call-detail-line {
+      margin-top: 2px;
+      font-size: 10px;
+      color: #334155;
+      word-break: break-word;
+    }
+    .rs-call-meta {
+      margin-top: 2px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 3px;
+      font-size: 10px;
+      color: #475569;
+      font-weight: 700;
     }
     .rs-pill {
       display: inline-block;
@@ -178,6 +213,60 @@
     .rs-pill.dsp { background: #dcfce7; color: #15803d; }
     .rs-pill.vroong { background: #dcfce7; color: #008a2a; border: 1px solid #00c73c; }
     .rs-pill.other { background: #fef3c7; color: #b45309; }
+    .rs-pill.pack { background: #e0f2fe; color: #0369a1; }
+
+    /* 클릭된 기사 하단: 최선의 콜 수행 코스(QTA·ETA) 박스 */
+    .rs-route-box {
+      margin-top: 6px;
+      padding: 6px 7px;
+      border-radius: 6px;
+      background: #ffffff;
+      border: 1.5px solid #2563eb;
+      box-shadow: 0 1px 4px rgba(37, 99, 235, 0.12);
+    }
+    .rs-route-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #1d4ed8;
+      margin-bottom: 4px;
+      padding-bottom: 3px;
+      border-bottom: 1px dashed #bfdbfe;
+    }
+    .rs-step-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 5px;
+      padding: 3px 0;
+      border-top: 1px solid #f1f5f9;
+      font-size: 10px;
+      line-height: 1.38;
+    }
+    .rs-step-item:first-of-type { border-top: none; }
+    .rs-step-num {
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: #1d4ed8;
+      color: #ffffff;
+      font-size: 9.5px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .rs-step-num.is-drop { background: #059669; }
+    .rs-step-num.is-vroong { background: #00c73c; color: #ffffff; }
+    .rs-step-body { flex: 1; min-width: 0; }
+    .rs-step-sub { color: #475569; font-size: 9.6px; margin-top: 1px; }
+    .eta-ok { color: #047857; font-weight: 800; }
+    .eta-warn { color: #b45309; font-weight: 800; }
+    .eta-urgent { color: #dc2626; font-weight: 800; }
+
     .rs-reset-btn {
       cursor: pointer;
       padding: 2px 6px;
@@ -189,28 +278,42 @@
       color: #ffffff;
     }
 
-    /* 지도 오버레이 핀 스타일 */
+    /* 지도 오버레이 핀 스타일 (기사별 고유 색상 선명 적용) */
     .sh-pin {
       cursor: pointer;
-      padding: 2px 6px;
-      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 7px;
+      border-radius: 7px;
       font-size: 10.5px;
-      font-weight: 700;
-      line-height: 1.2;
+      font-weight: 800;
+      line-height: 1.25;
       white-space: nowrap;
-      box-shadow: 0 2px 5px rgba(0,0,0,0.4);
-      border: 1.5px solid #34d399;
-      background: #064e3b;
-      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.38);
+      border: 2px solid #34d399;
+      background: #ffffff;
+      color: #0f172a;
       user-select: none;
       transition: transform 0.12s ease, opacity 0.12s ease;
     }
-    .sh-pin:hover { transform: scale(1.07); }
-    .sh-pin.is-mgr { background: #78350f; border-color: #fbbf24; color: #fef3c7; }
-    .sh-pin.is-standby { background: rgba(15, 23, 42, 0.88); border-color: #38bdf8; color: #e0f2fe; font-size: 10px; }
-    .sh-pin.is-other-branch { background: rgba(71, 85, 105, 0.88); border-color: #94a3b8; color: #f1f5f9; font-size: 9.8px; }
-    .sh-pin.is-warn { background: #713f12; border-color: #fbbf24; }
-    .sh-pin.is-urgent { background: #7f1d1d; border-color: #f87171; }
+    .sh-pin:hover { transform: scale(1.08); }
+    .sh-pin-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 1px solid rgba(0,0,0,0.25);
+    }
+    .sh-pin.is-mgr { background: #fffbeb; color: #78350f; }
+    .sh-pin.is-standby { background: rgba(248, 250, 252, 0.92); color: #334155; font-size: 10px; border-style: dashed; }
+    .sh-pin.is-other-branch { background: rgba(71, 85, 105, 0.90); border-color: #cbd5e1; color: #f8fafc; font-size: 9.8px; }
+    .sh-pin.is-warn { background: #fef3c7; color: #92400e; }
+    .sh-pin.is-urgent { background: #fee2e2; color: #991b1b; }
+    .sh-pin.is-focused {
+      transform: scale(1.12);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.35), 0 3px 10px rgba(0,0,0,0.45);
+    }
     .sh-pin.is-wait {
       background: #c2410c;
       border-color: #fdba74;
@@ -220,14 +323,14 @@
     }
     .sh-pin.is-vroong-wait {
       background: #14532d;
-      border: 1.5px solid #00c73c;
+      border: 2px solid #00c73c;
       color: #fef08a;
       border-radius: 10px;
       font-size: 10px;
     }
     .sh-pin.is-reception {
-      background: rgba(100, 116, 139, 0.52);
-      border: 1px solid rgba(156, 163, 175, 0.72);
+      background: rgba(100, 116, 139, 0.55);
+      border: 1px solid rgba(156, 163, 175, 0.75);
       color: #f1f5f9;
       opacity: 0.45;
       border-radius: 10px;
@@ -236,25 +339,39 @@
     }
     .sh-pin.is-reception:hover { opacity: 0.85; }
     .sh-mini-dot {
-      width: 14px;
-      height: 14px;
+      width: 15px;
+      height: 15px;
       border-radius: 50%;
       font-size: 8.5px;
-      font-weight: 800;
+      font-weight: 900;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.35);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.4);
       pointer-events: none;
     }
     .sh-mini-dot.is-dest { border-radius: 3px; }
+    .sh-seq-badge {
+      padding: 1px 5px;
+      border-radius: 10px;
+      background: #1d4ed8;
+      border: 1.5px solid #ffffff;
+      color: #ffffff;
+      font-size: 9.5px;
+      font-weight: 900;
+      white-space: nowrap;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.45);
+      pointer-events: none;
+    }
+    .sh-seq-badge.is-drop { background: #059669; }
+    .sh-seq-badge.is-vroong { background: #00c73c; }
     .sh-arrow {
       font-size: 10px;
       font-weight: 900;
       line-height: 1;
       pointer-events: none;
       user-select: none;
-      text-shadow: 0 0 2px rgba(255,255,255,0.9), 0 0 2px rgba(0,0,0,0.65);
+      text-shadow: 0 0 2px rgba(255,255,255,0.95), 0 0 2px rgba(0,0,0,0.65);
     }
     .err-box {
       position: fixed;
@@ -277,6 +394,7 @@
       <div class="hud-top">
         <div id="hudPill" class="hud-pill">지도 연결 대기 중...</div>
         <div class="hud-btns">
+          <button id="toggleOtherBranchBtn" class="hud-btn" type="button" title="좌측큰지도에서 타사/타지사 기사도 함께 표시">🏢 타사기사</button>
           <button id="fitAllBtn" class="hud-btn" type="button">전체맞춤</button>
           <button id="centerBtn" class="hud-btn" type="button">지역중심</button>
           <button id="toggleSidebarBtn" class="hud-btn" type="button">👥 기사목록</button>
@@ -286,11 +404,11 @@
     </div>
     <aside id="riderSidebar" class="rider-sidebar">
       <div class="rs-header">
-        <span class="rs-title">👥 우리 지사 기사 현황</span>
+        <span class="rs-title">👥 기사 현황 · 최적코스(QTA·ETA)</span>
         <button id="rsResetBtn" class="rs-reset-btn" type="button" style="display:none;">전체보기</button>
       </div>
       <div class="rs-sub">
-        <span id="rsSummaryText">기사 클릭 시 해당 콜만 선명하게 표시</span>
+        <span id="rsSummaryText">기사 클릭 시 수행 콜·부릉·최적코스 표시</span>
       </div>
       <div id="rsList" class="rs-list"></div>
     </aside>
@@ -306,6 +424,7 @@
       const errBox = document.getElementById('errBox');
       const sidebarEl = document.getElementById('riderSidebar');
       const toggleSidebarBtn = document.getElementById('toggleSidebarBtn');
+      const toggleOtherBranchBtn = document.getElementById('toggleOtherBranchBtn');
       const rsListEl = document.getElementById('rsList');
       const rsSummaryText = document.getElementById('rsSummaryText');
       const rsResetBtn = document.getElementById('rsResetBtn');
@@ -336,13 +455,50 @@
       let activeOverlays = [];
       let activePolylines = [];
       let lastPoints = [];
+      let lastFocusedPoints = [];
       let lastRegion = initRegion;
       let latestPayload = null;
       let localSelectedFilter = '';
+      let lastAutoFitFilter = '';
       let sidebarUserToggled = false;
+      const isPopupBigMap = Boolean(window.opener && window.opener !== window) || window.innerWidth >= 600;
+
+      // 좌측큰지도 독립 타사기사 출력 토글 상태 (팝업에서는 자체 토글 우선, 사이드패널 iframe은 부모 설정 동기화)
+      const LOCAL_OTHER_KEY = 'sh_bigmap_show_other_branch_v1';
+      let localOtherBranchOverride = null;
+      if (isPopupBigMap) {
+        try {
+          const savedOther = localStorage.getItem(LOCAL_OTHER_KEY);
+          if (savedOther === '1') localOtherBranchOverride = true;
+          else if (savedOther === '0') localOtherBranchOverride = false;
+        } catch (e) {}
+      }
       const geoCache = {};
 
-      // 큰 지도(폭 600px 이상)에서는 우측 기사 목록 자동 표시
+      function getEffectiveShowOtherBranch(payload) {
+        if (localOtherBranchOverride !== null) return localOtherBranchOverride;
+        return Boolean(payload && payload.showOtherBranch);
+      }
+
+      function syncOtherBranchBtnUi(isOn) {
+        if (!toggleOtherBranchBtn) return;
+        toggleOtherBranchBtn.classList.toggle('other-on', Boolean(isOn));
+        toggleOtherBranchBtn.textContent = isOn ? '🏢 타사 ON' : '🏢 타사기사';
+      }
+      syncOtherBranchBtnUi(localOtherBranchOverride === true);
+
+      if (toggleOtherBranchBtn) {
+        toggleOtherBranchBtn.addEventListener('click', function () {
+          const cur = getEffectiveShowOtherBranch(latestPayload);
+          localOtherBranchOverride = !cur;
+          try { localStorage.setItem(LOCAL_OTHER_KEY, localOtherBranchOverride ? '1' : '0'); } catch (e) {}
+          syncOtherBranchBtnUi(localOtherBranchOverride);
+          if (latestPayload) {
+            renderMapData(latestPayload);
+          }
+        });
+      }
+
       function syncSidebarResponsive() {
         if (sidebarUserToggled) return;
         const isWide = window.innerWidth >= 600;
@@ -366,7 +522,13 @@
       });
 
       function setSelectedFilter(val, notifyParent) {
-        localSelectedFilter = (localSelectedFilter === val) ? '' : val;
+        const nextVal = (localSelectedFilter === val) ? '' : val;
+        localSelectedFilter = nextVal;
+        if (nextVal && !sidebarEl.classList.contains('open') && window.innerWidth >= 520) {
+          sidebarEl.classList.add('open');
+          toggleSidebarBtn.classList.add('active');
+          if (map) setTimeout(function () { try { map.relayout(); } catch (e) {} }, 50);
+        }
         if (latestPayload) {
           renderMapData(Object.assign({}, latestPayload, { selectedFilter: localSelectedFilter }));
         }
@@ -380,6 +542,7 @@
         if (localSelectedFilter) {
           const prev = localSelectedFilter;
           localSelectedFilter = '';
+          lastAutoFitFilter = '';
           if (latestPayload) {
             renderMapData(Object.assign({}, latestPayload, { selectedFilter: '' }));
           }
@@ -394,12 +557,20 @@
         activeOverlays = [];
         activePolylines = [];
         lastPoints = [];
+        lastFocusedPoints = [];
       }
 
       function escapeHtml(str) {
         return String(str || '')
           .replace(/&/g, '&amp;').replace(/</g, '&lt;')
           .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function shortAddr(addr) {
+        return String(addr || '')
+          .replace(/^(?:경상남도|경남)\s*/, '')
+          .replace(/^진주시\s*/, '')
+          .trim();
       }
 
       function resolveAddressToLatLng(addr, fallbackLat, fallbackLng) {
@@ -432,7 +603,7 @@
         const el = document.createElement('div');
         el.className = 'sh-mini-dot' + (isDest ? ' is-dest' : '');
         el.style.background = bg;
-        el.style.border = '1px solid ' + border;
+        el.style.border = '1.5px solid ' + border;
         el.style.color = txtCol;
         el.style.opacity = String(opacityVal);
         el.textContent = label;
@@ -446,7 +617,21 @@
         activeOverlays.push(ov);
       }
 
-      // 출발지→도착지 중간중간 방향 화살표 배치
+      function addSeqBadge(pt, stepNo, labelTxt, isDrop, isVroong) {
+        if (!pt || !Number.isFinite(pt.lat) || !Number.isFinite(pt.lng)) return;
+        const el = document.createElement('div');
+        el.className = 'sh-seq-badge' + (isVroong ? ' is-vroong' : (isDrop ? ' is-drop' : ''));
+        el.textContent = stepNo + '. ' + labelTxt;
+        const ov = new kakao.maps.CustomOverlay({
+          position: new kakao.maps.LatLng(pt.lat, pt.lng),
+          content: el,
+          yAnchor: 1.55,
+          zIndex: 24
+        });
+        ov.setMap(map);
+        activeOverlays.push(ov);
+      }
+
       function addRouteArrows(sPt, dPt, color, opacityVal, zIdx) {
         if (!sPt || !dPt) return;
         const dLat = dPt.lat - sPt.lat;
@@ -457,7 +642,6 @@
         const distDeg = Math.hypot(dx, dy);
         if (distDeg < 0.00025) return;
 
-        // 화면 좌표계(y 아래로 증가) 기준 회전 각도
         const deg = -Math.atan2(dy, dx) * 180 / Math.PI;
         const fracs = distDeg > 0.018 ? [0.22, 0.5, 0.78] : (distDeg > 0.007 ? [0.33, 0.67] : [0.5]);
 
@@ -487,13 +671,14 @@
           new kakao.maps.LatLng(sPt.lat, sPt.lng),
           new kakao.maps.LatLng(dPt.lat, dPt.lng)
         ];
-        // 부릉 콜: 가장자리에 부릉 특유의 초록색(#00c73c) 덧선 + 안쪽 상태색(노랑/녹색/파랑) 가느다란 실선
-        if (opts.isVroong) {
+        // 부릉 콜: 가장자리 부릉그린(#00c73c) / 일반 콜: 기사 고유 색상 외곽선
+        const outerColor = opts.isVroong ? '#00c73c' : (opts.riderColor || '');
+        if (outerColor) {
           const outerLine = new kakao.maps.Polyline({
             path: path,
-            strokeWeight: opts.focused ? 3.6 : 3.0,
-            strokeColor: '#00c73c',
-            strokeOpacity: opts.opacity,
+            strokeWeight: opts.focused ? 4.4 : 3.2,
+            strokeColor: outerColor,
+            strokeOpacity: opts.isVroong ? opts.opacity : Math.min(0.85, opts.opacity),
             strokeStyle: 'solid'
           });
           outerLine.setMap(map);
@@ -501,7 +686,7 @@
         }
         const innerLine = new kakao.maps.Polyline({
           path: path,
-          strokeWeight: opts.focused ? 1.8 : (opts.weight || 1.3),
+          strokeWeight: opts.focused ? 2.0 : (opts.weight || 1.4),
           strokeColor: opts.color,
           strokeOpacity: opts.opacity,
           strokeStyle: 'solid'
@@ -509,22 +694,24 @@
         innerLine.setMap(map);
         activePolylines.push(innerLine);
 
-        addRouteArrows(sPt, dPt, opts.isVroong ? '#00c73c' : opts.color, opts.opacity, opts.zIndex || 6);
+        addRouteArrows(sPt, dPt, opts.isVroong ? '#00c73c' : (opts.riderColor || opts.color), opts.opacity, opts.zIndex || 6);
       }
 
-      function renderRightRiderSidebar(actors, selectedFilter) {
+      function renderRightRiderSidebar(actors, selectedFilter, showOther) {
         if (!rsListEl) return;
         const hasFocus = Boolean(selectedFilter);
         rsResetBtn.style.display = hasFocus ? 'inline-block' : 'none';
 
+        const ourCnt = actors.filter(function (a) { return !a.isOtherBranch; }).length;
+        const otherCnt = actors.filter(function (a) { return Boolean(a.isOtherBranch); }).length;
         const activeCnt = actors.filter(function (a) { return !a.isStandby && (a.calls || []).length > 0; }).length;
-        const standbyCnt = actors.length - activeCnt;
+
         rsSummaryText.textContent = hasFocus
-          ? ('포커스: ' + selectedFilter + ' (다시 클릭 해제)')
-          : ('총 ' + actors.length + '명 · 수행 ' + activeCnt + ' / 대기 ' + standbyCnt);
+          ? ('선택됨: ' + selectedFilter + ' (다시 클릭 시 해제)')
+          : ('우리 ' + ourCnt + '명' + (showOther ? (' · 타사 ' + otherCnt + '명') : '') + ' · 수행중 ' + activeCnt + '명');
 
         if (!actors.length) {
-          rsListEl.innerHTML = '<div style="padding:10px;color:#64748b;font-size:11px;">표시할 우리 지사 기사가 없습니다.</div>';
+          rsListEl.innerHTML = '<div style="padding:10px;color:#64748b;font-size:11px;">표시할 기사가 없습니다.</div>';
           return;
         }
 
@@ -532,7 +719,11 @@
           const isSel = hasFocus && act.name === selectedFilter;
           const isDim = hasFocus && !isSel;
           const calls = Array.isArray(act.calls) ? act.calls : [];
+          const steps = Array.isArray(act.optimalSteps) ? act.optimalSteps : [];
+          const rCol = act.isOtherBranch ? '#64748b' : (act.riderColor || '#3b82f6');
+
           let cls = 'rs-card';
+          if (act.isOtherBranch) cls += ' is-other-branch';
           if (act.isStandby) cls += ' is-standby';
           if (isSel) cls += ' is-selected';
           if (isDim) cls += ' is-dimmed';
@@ -548,30 +739,112 @@
             badgeTxt = calls.length + '건 · ' + (act.totalRemMin || 0) + '분';
           }
 
-          const callsHtml = calls.map(function (c) {
+          const callsHtml = calls.map(function (c, idx) {
             const stCls = (c.isPicked || c.status === '픽업') ? 'pkp' : 'dsp';
             const stTxt = (c.isPicked || c.status === '픽업') ? '픽업' : '배차';
             const srcBadge = c.isVroong
-              ? '<span class="rs-pill vroong">부릉</span>'
+              ? '<span class="rs-pill vroong">🟢부릉</span>'
               : (c.callSource === '타사' ? '<span class="rs-pill other">타사</span>' : '');
-            const sNm = String(c.store || '-').replace(/^\[부릉\]/, '').replace(/^\[[^\]]+\]\s*/, '').slice(0, 10);
-            const dZone = c.destZone || (c.destAddr || '').split(' ').slice(-2).join(' ') || '도착';
+            const packBadge = c.isPackingReady ? '<span class="rs-pill pack">📦포장완료</span>' : '';
+            const sNm = String(c.store || '-').replace(/^\[부릉\]/, '').replace(/^\[[^\]]+\]\s*/, '');
+            const sAddr = shortAddr(c.storeAddr) || c.storeZone || '출발지';
+            const dAddr = shortAddr(c.destAddr) || c.destZone || '도착지';
+            const dDetail = c.destDetail ? (' ' + c.destDetail) : '';
+
+            if (!isSel) {
+              return (
+                '<div class="rs-call-row' + (c.isVroong ? ' is-vroong' : '') + '">' +
+                  '<span class="rs-pill ' + stCls + '">' + stTxt + '</span>' + srcBadge + packBadge +
+                  '<strong>' + escapeHtml(sNm.slice(0, 12)) + '</strong> → ' + escapeHtml(c.destZone || dAddr.slice(0, 14)) +
+                  ' <span style="color:#0369a1;font-weight:800;">(' + (c.remMin || 0) + '분)</span>' +
+                '</div>'
+              );
+            }
+
+            // 기사가 클릭(선택)된 경우: 콜 상세 정보(출발·도착·단가·거리·픽업·QTA·ETA) 전체 표시
+            const fareStr = (c.fare !== null && c.fare !== undefined) ? (Number(c.fare).toLocaleString() + '원') : '-';
+            const distStr = (c.distanceKm !== null && c.distanceKm !== undefined) ? (c.distanceKm + 'km') : '-';
+            const pkpStr = (c.pickupMin !== null && c.pickupMin !== undefined) ? (c.pickupMin + '분') : '-';
+            const qtaStr = c.isPackingReady ? '0분(포장완료)' : ((c.qtaMin || 0) + '분');
+            const overCls = (c.overrun >= 15) ? 'eta-urgent' : ((c.overrun >= 10) ? 'eta-warn' : 'eta-ok');
+            const overTxt = (c.overrun > 0) ? ('+' + c.overrun + '분 초과') : ('여유 ' + Math.abs(c.overrun || 0) + '분');
+
             return (
-              '<div class="rs-call-row">' +
-                '<span class="rs-pill ' + stCls + '">' + stTxt + '</span>' + srcBadge +
-                '<strong>' + escapeHtml(sNm) + '</strong> → ' + escapeHtml(dZone) +
+              '<div class="rs-call-row' + (c.isVroong ? ' is-vroong' : '') + '">' +
+                '<div><strong>#' + (idx + 1) + '</strong> <span class="rs-pill ' + stCls + '">' + stTxt + '</span>' + srcBadge + packBadge +
+                '<strong>' + escapeHtml(sNm) + '</strong></div>' +
+                '<div class="rs-call-detail-line"><span style="color:#0369a1;font-weight:700;">출발:</span> ' + escapeHtml(sAddr) + '</div>' +
+                '<div class="rs-call-detail-line"><span style="color:#b45309;font-weight:700;">도착:</span> ' + escapeHtml(dAddr + dDetail) + '</div>' +
+                '<div class="rs-call-meta">' +
+                  '<span>단가 <b style="color:#b45309;">' + escapeHtml(fareStr) + '</b> · ' + escapeHtml(distStr) + ' · 픽업 ' + escapeHtml(pkpStr) + '</span>' +
+                  '<span>QTA ' + escapeHtml(qtaStr) + '</span>' +
+                '</div>' +
+                '<div class="rs-call-meta">' +
+                  '<span class="' + overCls + '">ETA 약 ' + (c.remMin || 0) + '분 (' + escapeHtml(c.finishClock || '-') + ' · ' + escapeHtml(overTxt) + ')</span>' +
+                '</div>' +
               '</div>'
             );
           }).join('');
 
+          // 클릭된 기사 하단에 [최선의 콜 수행 코스 & 단계별 QTA·ETA 소요시간] 표시
+          let optimalCourseHtml = '';
+          if (isSel && calls.length > 0 && steps.length > 0) {
+            const spVal = Number(act.speedFactor || 1.0).toFixed(2);
+            const stepsHtml = steps.map(function (st) {
+              const isDrop = st.type === 'DROP';
+              const numCls = 'rs-step-num' + (st.isVroong ? ' is-vroong' : (isDrop ? ' is-drop' : ''));
+              const actLabel = isDrop ? '완료' : '픽업';
+              const vTag = st.isVroong ? '<span class="rs-pill vroong">부릉</span>' : '';
+              let timingLine = '';
+              if (!isDrop) {
+                const qtaDesc = st.isPackingReady
+                  ? '포장완료(대기 0분)'
+                  : ('QTA대기 ' + (st.qtaWaitMin || 0) + '분');
+                timingLine = '이동 ' + (st.travelMin || 0) + '분 + ' + qtaDesc + ' → <b>누적 ' + (st.etaMin || 0) + '분</b> (' + escapeHtml(st.etaClock || '') + ')';
+              } else {
+                const ov = Number(st.overrunMin || 0);
+                const ovCls = ov >= 15 ? 'eta-urgent' : (ov >= 10 ? 'eta-warn' : 'eta-ok');
+                const ovLbl = ov > 0 ? ('⚠️ +' + ov + '분 초과') : ('✅ 여유 ' + Math.abs(ov) + '분');
+                timingLine = '이동 ' + (st.travelMin || 0) + '분 → <b class="' + ovCls + '">ETA ' + (st.etaMin || 0) + '분</b> (' + escapeHtml(st.etaClock || '') + ' · <span class="' + ovCls + '">' + ovLbl + '</span>)';
+              }
+              return (
+                '<div class="rs-step-item">' +
+                  '<div class="' + numCls + '">' + st.stepNo + '</div>' +
+                  '<div class="rs-step-body">' +
+                    '<div>' + vTag + '<strong>[' + actLabel + '] ' + escapeHtml(st.shortStore || st.store) + '</strong></div>' +
+                    '<div class="rs-step-sub">' + timingLine + '</div>' +
+                  '</div>' +
+                '</div>'
+              );
+            }).join('');
+
+            optimalCourseHtml =
+              '<div class="rs-route-box">' +
+                '<div class="rs-route-hdr">' +
+                  '<span>🧭 최선의 콜 수행 코스 (QTA·ETA)</span>' +
+                  '<span>총 ' + (act.totalRemMin || 0) + '분 (' + escapeHtml(act.totalFinishClock || '') + ' · ' + spVal + 'x)</span>' +
+                '</div>' +
+                stepsHtml +
+              '</div>';
+          } else if (isSel && calls.length === 0) {
+            optimalCourseHtml =
+              '<div class="rs-route-box" style="border-color:#94a3b8;">' +
+                '<div style="font-size:10.5px;color:#475569;font-weight:700;">💤 현재 배차/픽업 중인 콜이 없습니다. (위치: ' + escapeHtml(act.zoneName || '-') + ')</div>' +
+              '</div>';
+          }
+
           const cleanNm = String(act.name || '').replace(/🪶/g, '').trim();
+          const vroongBadge = act.hasVroong ? ' <span class="rs-pill vroong">부릉</span>' : '';
           return (
-            '<div class="' + cls + '" data-rider="' + escapeHtml(act.name) + '" style="border-left-color:' + escapeHtml(act.isStandby ? '#94a3b8' : (act.riderColor || '#3b82f6')) + ';">' +
+            '<div class="' + cls + '" data-rider="' + escapeHtml(act.name) + '" style="border-left-color:' + escapeHtml(rCol) + ';">' +
               '<div class="rs-card-top">' +
-                '<span>' + (act.isOtherBranch ? '🏢[타사] ' : (act.isManager ? '👑 ' : '🏍 ')) + escapeHtml(cleanNm) + '</span>' +
+                '<span><span class="rs-color-dot" style="background:' + escapeHtml(rCol) + ';"></span>' +
+                  (act.isOtherBranch ? '🏢[타사] ' : (act.isManager ? '👑 ' : '🏍 ')) + escapeHtml(cleanNm) + vroongBadge +
+                '</span>' +
                 '<span class="' + badgeCls + '">' + escapeHtml(badgeTxt) + '</span>' +
               '</div>' +
               callsHtml +
+              optimalCourseHtml +
             '</div>'
           );
         }).join('');
@@ -582,6 +855,14 @@
             setSelectedFilter(rn, true);
           });
         });
+
+        // 선택된 기사 카드가 화면에 바로 보이도록 스크롤
+        if (hasFocus) {
+          const selEl = rsListEl.querySelector('.rs-card.is-selected');
+          if (selEl && selEl.scrollIntoView) {
+            try { selEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+          }
+        }
       }
 
       async function renderMapData(payload) {
@@ -590,13 +871,20 @@
         const region = payload.region || initRegion;
         lastRegion = region;
         const showRoutes = payload.showRoutes !== false;
+        const showOther = getEffectiveShowOtherBranch(payload);
+        syncOtherBranchBtnUi(showOther);
+
         const selectedFilter = payload.selectedFilter !== undefined ? payload.selectedFilter : localSelectedFilter;
         localSelectedFilter = selectedFilter || '';
         const hasFocus = Boolean(localSelectedFilter);
-        const actors = Array.isArray(payload.actors) ? payload.actors : [];
+
+        const rawActors = Array.isArray(payload.actors) ? payload.actors : [];
+        const actors = showOther
+          ? rawActors
+          : rawActors.filter(function (a) { return !a.isOtherBranch; });
         const waitingOrders = Array.isArray(payload.waitingOrders) ? payload.waitingOrders : [];
 
-        renderRightRiderSidebar(actors, localSelectedFilter);
+        renderRightRiderSidebar(actors, localSelectedFilter, showOther);
 
         const actorTasks = actors.map(async function (act) {
           const hasGps = Number.isFinite(Number(act.gpsLat)) && Number.isFinite(Number(act.gpsLng)) && Number(act.gpsLat) !== 0;
@@ -609,7 +897,13 @@
             const dPt = await resolveAddressToLatLng(c.destAddr, c.destLat, c.destLng);
             return { call: c, sPt: sPt, dPt: dPt };
           }));
-          return { act: act, pt: actorPt, callPts: callPts };
+
+          const stepPts = await Promise.all((act.optimalSteps || []).map(async function (st) {
+            const pt = await resolveAddressToLatLng(st.addr, st.lat, st.lng);
+            return { step: st, pt: pt };
+          }));
+
+          return { act: act, pt: actorPt, callPts: callPts, stepPts: stepPts };
         });
 
         const waitTasks = waitingOrders.map(async function (w) {
@@ -625,10 +919,10 @@
 
         let mgrCnt = 0;
         let rdrCnt = 0;
+        let otherCnt = 0;
         let reqWaitCnt = 0;
         let rcvWaitCnt = 0;
         let vroongWaitCnt = 0;
-        const focusedPoints = [];
 
         // 1) 미배차(접수·요청·부릉 접수) 콜
         resolvedWaiting.forEach(function (rw) {
@@ -643,7 +937,7 @@
           const dPt = rw.dPt;
           const isWaitMatch = !hasFocus || w.zoneName === localSelectedFilter;
           const baseOp = isVroong ? 0.9 : (isRcv ? 0.36 : 0.85);
-          const finalOp = isWaitMatch ? baseOp : 0.12;
+          const finalOp = isWaitMatch ? baseOp : 0.10;
 
           if (showRoutes && sPt && dPt) {
             const lineColor = isVroong ? '#facc15' : (isRcv ? '#9ca3af' : '#f97316');
@@ -663,7 +957,7 @@
             lastPoints.push(new kakao.maps.LatLng(sPt.lat, sPt.lng));
             const pinEl = document.createElement('div');
             pinEl.className = 'sh-pin ' + (isVroong ? 'is-vroong-wait' : (isRcv ? 'is-reception' : 'is-wait'));
-            pinEl.style.opacity = String(isWaitMatch ? (isRcv && !isVroong ? 0.45 : 1) : 0.14);
+            pinEl.style.opacity = String(isWaitMatch ? (isRcv && !isVroong ? 0.45 : 1) : 0.12);
             const shortStore = String(w.store || '-').replace(/^\[부릉\]/, '').replace(/^\[[^\]]+\]\s*/, '').slice(0, 7);
             const pTxt = (w.pickupMin !== null && w.pickupMin !== undefined) ? (' ' + w.pickupMin + '분') : '';
             pinEl.innerHTML = (isVroong ? '🟢[부릉]' : (isRcv ? '⚪' : '🟠')) + escapeHtml(shortStore) + escapeHtml(pTxt);
@@ -683,13 +977,14 @@
           if (dPt) lastPoints.push(new kakao.maps.LatLng(dPt.lat, dPt.lng));
         });
 
-        // 2) 수행 중(배차·픽업) 콜: 자사·타사·부릉 모두 출발지→도착지 가느다란 실선 + 화살표
+        // 2) 수행 중(배차·픽업) 콜: 기사별 고유색 + 상태색(픽업 파랑 / 배차 녹색 / 부릉 #00c73c)
         if (showRoutes) {
           resolvedActors.forEach(function (ra) {
             const act = ra.act;
             const isMatch = !hasFocus || act.name === localSelectedFilter || act.zoneName === localSelectedFilter;
             const isExactRiderFocus = hasFocus && act.name === localSelectedFilter;
-            const lineOp = isMatch ? 0.94 : 0.12;
+            const lineOp = isMatch ? 0.95 : 0.10;
+            const rCol = act.isOtherBranch ? '#64748b' : (act.riderColor || '#38bdf8');
 
             ra.callPts.forEach(function (pair) {
               if (!pair || !pair.sPt || !pair.dPt) return;
@@ -700,31 +995,60 @@
 
               drawCallLine(pair.sPt, pair.dPt, {
                 isVroong: isVroong,
+                riderColor: rCol,
                 color: strokeColor,
-                weight: 1.5,
+                weight: 1.6,
                 opacity: lineOp,
                 focused: isExactRiderFocus,
-                zIndex: isMatch ? 9 : 1
+                zIndex: isExactRiderFocus ? 15 : (isMatch ? 9 : 1)
               });
 
-              addDotMarker(pair.sPt, '출', isVroong ? '#00c73c' : '#0f172a', strokeColor, isVroong ? '#ffffff' : strokeColor, false, lineOp, isMatch ? 9 : 1);
-              addDotMarker(pair.dPt, '도', strokeColor, isVroong ? '#00c73c' : '#0f172a', '#ffffff', true, lineOp, isMatch ? 9 : 1);
+              addDotMarker(pair.sPt, '출', isVroong ? '#00c73c' : '#ffffff', isVroong ? '#14532d' : rCol, isVroong ? '#ffffff' : '#0f172a', false, lineOp, isExactRiderFocus ? 16 : (isMatch ? 9 : 1));
+              addDotMarker(pair.dPt, '도', isVroong ? '#00c73c' : rCol, '#0f172a', '#ffffff', true, lineOp, isExactRiderFocus ? 16 : (isMatch ? 9 : 1));
 
               const sLL = new kakao.maps.LatLng(pair.sPt.lat, pair.sPt.lng);
               const dLL = new kakao.maps.LatLng(pair.dPt.lat, pair.dPt.lng);
-              lastPoints.push(sLL);
-              lastPoints.push(dLL);
+              lastPoints.push(sLL, dLL);
               if (isExactRiderFocus) {
-                focusedPoints.push(sLL, dLL);
+                lastFocusedPoints.push(sLL, dLL);
               }
             });
+
+            // 2-b) 특정 기사가 클릭된 경우: [기사 GPS → ① → ② → ③ ...] 최선의 콜 수행 코스 점선 + 번호 배지 표시
+            if (isExactRiderFocus && Array.isArray(ra.stepPts) && ra.stepPts.length > 0) {
+              const seqPath = [];
+              if (ra.pt) {
+                seqPath.push(new kakao.maps.LatLng(ra.pt.lat, ra.pt.lng));
+              }
+              ra.stepPts.forEach(function (sp) {
+                if (!sp || !sp.pt) return;
+                const ll = new kakao.maps.LatLng(sp.pt.lat, sp.pt.lng);
+                seqPath.push(ll);
+                lastFocusedPoints.push(ll);
+                const st = sp.step;
+                const lbl = (st.isVroong ? '[부릉]' : '') + (st.shortStore || '') + (st.type === 'DROP' ? ' 완료' : ' 픽업') + ' (' + (st.etaMin || 0) + '분)';
+                addSeqBadge(sp.pt, st.stepNo, lbl, st.type === 'DROP', st.isVroong);
+              });
+              if (seqPath.length >= 2) {
+                const courseLine = new kakao.maps.Polyline({
+                  path: seqPath,
+                  strokeWeight: 3.0,
+                  strokeColor: '#1d4ed8',
+                  strokeOpacity: 0.9,
+                  strokeStyle: 'shortdash'
+                });
+                courseLine.setMap(map);
+                activePolylines.push(courseLine);
+              }
+            }
           });
         }
 
-        // 3) 우리 지사 기사·관리자 현재 위치 핀 (전원)
+        // 3) 기사·관리자·타사기사 현재 GPS 위치 핀 (기사별 고유 색상 적용)
         resolvedActors.forEach(function (ra) {
           const act = ra.act;
-          if (act.isManager) mgrCnt += 1;
+          if (act.isOtherBranch) otherCnt += 1;
+          else if (act.isManager) mgrCnt += 1;
           else rdrCnt += 1;
           if (!ra.pt) return;
 
@@ -732,8 +1056,9 @@
           const isExactRiderFocus = hasFocus && act.name === localSelectedFilter;
           const pos = new kakao.maps.LatLng(ra.pt.lat, ra.pt.lng);
           lastPoints.push(pos);
-          if (isExactRiderFocus) focusedPoints.push(pos);
+          if (isExactRiderFocus) lastFocusedPoints.push(pos);
 
+          const rCol = act.isOtherBranch ? '#64748b' : (act.riderColor || '#38bdf8');
           const pinEl = document.createElement('div');
           let cls = 'sh-pin';
           if (act.isOtherBranch) cls += ' is-other-branch';
@@ -741,16 +1066,19 @@
           else if (act.maxOverrun >= 15) cls += ' is-urgent';
           else if (act.isManager) cls += ' is-mgr';
           else if (act.maxOverrun >= 10) cls += ' is-warn';
+          if (isExactRiderFocus) cls += ' is-focused';
           pinEl.className = cls;
           pinEl.style.opacity = isMatch ? '1' : '0.14';
-          if (act.riderColor && !act.isStandby) {
-            pinEl.style.borderColor = act.riderColor;
+          if (!act.isOtherBranch) {
+            pinEl.style.borderColor = rCol;
           }
 
           const shortNm = String(act.name || '').replace(/🪶/g, '').replace(/\[[^\]]+\]/g, '').replace(/\*/g, '').trim().slice(0, 4);
           const suffix = act.isStandby ? ' 대기' : (' ' + (act.totalRemMin || 0) + '분');
-          pinEl.innerHTML = (act.isOtherBranch ? '🏢' : (act.isManager ? '👑' : '🏍')) + escapeHtml(shortNm) + escapeHtml(suffix);
-          pinEl.title = act.name + (act.zoneName ? (' · ' + act.zoneName) : '');
+          const dotHtml = '<span class="sh-pin-dot" style="background:' + escapeHtml(rCol) + ';"></span>';
+          const vMark = act.hasVroong ? '🟢' : '';
+          pinEl.innerHTML = dotHtml + (act.isOtherBranch ? '🏢' : (act.isManager ? '👑' : '🏍')) + vMark + escapeHtml(shortNm) + escapeHtml(suffix);
+          pinEl.title = act.name + (act.zoneName ? (' · ' + act.zoneName) : '') + (act.calls && act.calls.length ? (' · ' + act.calls.length + '건 수행중') : ' · 대기');
           pinEl.onclick = function () {
             setSelectedFilter(act.name, true);
           };
@@ -759,7 +1087,7 @@
             position: pos,
             content: pinEl,
             yAnchor: 1.15,
-            zIndex: isExactRiderFocus ? 20 : (isMatch ? (act.isStandby ? 6 : 11) : 1)
+            zIndex: isExactRiderFocus ? 25 : (isMatch ? (act.isStandby ? 6 : 12) : 1)
           });
           ov.setMap(map);
           activeOverlays.push(ov);
@@ -767,13 +1095,25 @@
 
         hudPill.textContent =
           region + ' · 👑' + mgrCnt + ' · 🏍️' + rdrCnt +
+          (showOther ? (' · 🏢타사 ' + otherCnt) : '') +
           ' · 🟠요청 ' + reqWaitCnt + ' · 🟢부릉 ' + vroongWaitCnt + ' · ⚪접수 ' + rcvWaitCnt;
+
+        // 새로 특정 기사를 클릭한 직후에만 해당 기사와 수행 콜이 한눈에 들어오도록 자동 포커스
+        if (hasFocus && localSelectedFilter !== lastAutoFitFilter && lastFocusedPoints.length >= 2) {
+          lastAutoFitFilter = localSelectedFilter;
+          const fBounds = new kakao.maps.LatLngBounds();
+          lastFocusedPoints.forEach(function (pt) { fBounds.extend(pt); });
+          map.setBounds(fBounds, 55, 35, 35, 35);
+        } else if (!hasFocus) {
+          lastAutoFitFilter = '';
+        }
       }
 
       function fitAllBounds() {
-        if (!map || !lastPoints.length) return;
+        const pts = (localSelectedFilter && lastFocusedPoints.length) ? lastFocusedPoints : lastPoints;
+        if (!map || !pts.length) return;
         const bounds = new kakao.maps.LatLngBounds();
-        lastPoints.forEach(function (pt) { bounds.extend(pt); });
+        pts.forEach(function (pt) { bounds.extend(pt); });
         map.setBounds(bounds, 36, 20, 20, 20);
       }
 
