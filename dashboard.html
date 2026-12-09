@@ -725,6 +725,37 @@
         } catch (e) {}
       }
 
+      const SH_WEB_SALT = 'SH_AUTH_2026_DJJ_VAULT';
+      const MASTER_HASH = 'e007dea9d935a408797f6c7be218453862523b504184bdfbfa5ec097ba5d0175';
+      const ZERO_HASH = '4c1d9d1cf3acd7b6bdc07c756f2d97e0795ebcaf9c3cca62224bb6f1f8f01cec';
+
+      async function sha256Client(plain) {
+        const msg = SH_WEB_SALT + ':' + String(plain || '');
+        try {
+          if (typeof crypto !== 'undefined' && crypto.subtle) {
+            const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(msg));
+            return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+          }
+        } catch (e) {}
+        return String(plain || '');
+      }
+
+      function isWebUserPermitted(u, nowMs) {
+        if (!u || !u.id) return false;
+        if (u.id === 'ondal78' || u.id === 'admin') return true;
+        if (u.status !== 'APPROVED' || u.enabled === false) return false;
+        const ts = nowMs || Date.now();
+        if (u.validFrom) {
+          const fMs = new Date(String(u.validFrom).trim() + 'T00:00:00').getTime();
+          if (Number.isFinite(fMs) && ts < fMs) return false;
+        }
+        if (u.validUntil) {
+          const uMs = new Date(String(u.validUntil).trim() + 'T23:59:59.999').getTime();
+          if (Number.isFinite(uMs) && ts > uMs) return false;
+        }
+        return true;
+      }
+
       let drivePayload = loadCachedDrivePayload() || {};
       let currentSession = loadSession();
       let scopeMode = 'ALL';   // ALL | RIDER | STORE
@@ -734,14 +765,49 @@
 
       function getEffectiveUsersList(payloadObj) {
         const list = (payloadObj && Array.isArray(payloadObj.authUsers)) ? payloadObj.authUsers.slice() : [];
-        if (!list.some(function (u) { return u && u.id === 'admin'; })) {
-          list.unshift({
-            id: 'admin',
-            pw: '0000',
-            name: '관리자',
-            branch: loadCfg().branch || '동진주',
-            role: 'ADMIN',
+        const brVal = loadCfg().branch || '동진주';
+        const masterRec = {
+          id: 'ondal78',
+          pwHash: MASTER_HASH,
+          name: '관리자 (ondal78)',
+          branch: brVal,
+          role: 'ADMIN',
+          status: 'APPROVED',
+          enabled: true,
+          createdAt: 0
+        };
+        const mIdx = list.findIndex(function (u) { return u && u.id === 'ondal78'; });
+        if (mIdx === -1) list.unshift(masterRec);
+        else list[mIdx] = Object.assign({}, list[mIdx], masterRec);
+
+        const testRec = {
+          id: 'admin',
+          pwHash: ZERO_HASH,
+          name: '테스트관리자 (STAGING)',
+          branch: brVal,
+          role: 'ADMIN',
+          channel: 'STAGING',
+          status: 'APPROVED',
+          enabled: true,
+          validFrom: '',
+          validUntil: '',
+          createdAt: 1
+        };
+        const tIdx = list.findIndex(function (u) { return u && u.id === 'admin'; });
+        if (tIdx === -1) list.splice(1, 0, testRec);
+        else list[tIdx] = Object.assign({}, list[tIdx], testRec);
+
+        if (!list.some(function (u) { return u && u.id === '동진주'; })) {
+          list.push({
+            id: '동진주',
+            pwHash: ZERO_HASH,
+            name: '동진주 지사',
+            branch: '동진주',
+            role: 'USER',
             status: 'APPROVED',
+            enabled: true,
+            validFrom: '',
+            validUntil: '',
             createdAt: 0
           });
         }
@@ -755,7 +821,8 @@
         }
         try {
           const sep = cfg.webhookUrl.indexOf('?') === -1 ? '?' : '&';
-          const fullUrl = cfg.webhookUrl + sep + 'action=load&branch=' + encodeURIComponent(cfg.branch) + '&t=' + Date.now();
+          const tok = (currentSession && currentSession.sessionToken) ? ('&token=' + encodeURIComponent(currentSession.sessionToken)) : '';
+          const fullUrl = cfg.webhookUrl + sep + 'action=load&branch=' + encodeURIComponent(cfg.branch) + tok + '&t=' + Date.now();
           const resp = await fetch(fullUrl, { method: 'GET', cache: 'no-store' });
           if (!resp.ok) return { ok: false, error: 'HTTP ' + resp.status };
           const json = await resp.json();
@@ -872,29 +939,52 @@
           }
         }
 
+        const upwHash = await sha256Client(upw);
+        let serverToken = '';
+        if (cfg.webhookUrl) {
+          try {
+            const loginResp = await fetch(cfg.webhookUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action: 'login', branch: cfg.branch, id: uid, pwHash: upwHash })
+            });
+            const loginJson = await loginResp.json();
+            if (loginJson && loginJson.ok && loginJson.sessionToken) {
+              serverToken = loginJson.sessionToken;
+              if (loginJson.payload) {
+                drivePayload = loginJson.payload;
+                saveCachedDrivePayload(drivePayload);
+              }
+            }
+          } catch (e) {}
+        }
+
         const users = getEffectiveUsersList(drivePayload);
-        const found = users.find(function (u) { return u && u.id === uid && u.pw === upw; });
-        if (!found) {
+        const found = users.find(function (u) {
+          if (!u || u.id !== uid) return false;
+          if (u.pwHash) return u.pwHash === upwHash;
+          return u.pw === upw;
+        });
+        if (!found && !serverToken) {
           authMsg.style.color = '#dc2626';
           authMsg.textContent = '아이디 또는 비밀번호가 일치하지 않습니다.' + syncNote;
           return;
         }
-        if (found.status === 'PENDING') {
-          authMsg.style.color = '#d97706';
-          authMsg.textContent = '⏳ 관리자 승인 대기 중인 계정입니다. 승인 후 로그인해 주세요.';
-          return;
-        }
-        if (found.status !== 'APPROVED') {
+        if (found && !isWebUserPermitted(found, Date.now())) {
           authMsg.style.color = '#dc2626';
-          authMsg.textContent = '🚫 접근이 제한된 계정입니다.';
+          authMsg.textContent = found.status === 'PENDING'
+            ? '⏳ 관리자 승인 대기 중인 계정입니다. 승인 후 로그인해 주세요.'
+            : '🚫 이용기간이 만료되었거나 사용이 중지된 계정입니다.';
           return;
         }
 
+        const uObj = found || { id: uid, name: uid, branch: cfg.branch, role: 'USER' };
         currentSession = {
-          id: found.id,
-          name: found.name || found.id,
-          branch: found.branch || cfg.branch,
-          role: found.role || 'USER',
+          id: uObj.id,
+          name: uObj.name || uObj.id,
+          branch: uObj.branch || cfg.branch,
+          role: uObj.role || 'USER',
+          sessionToken: serverToken,
           autoLogin: autoChk,
           loggedAt: Date.now()
         };
@@ -930,13 +1020,17 @@
           authMsg.textContent = '이미 등록된 아이디입니다.';
           return;
         }
+        const upwHash = await sha256Client(upw);
         users.push({
           id: uid,
-          pw: upw,
+          pwHash: upwHash,
           name: uname || uid,
           branch: ubranch,
           role: 'USER',
           status: 'PENDING',
+          enabled: false,
+          validFrom: '',
+          validUntil: '',
           createdAt: Date.now(),
           updatedAt: Date.now()
         });
