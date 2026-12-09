@@ -427,7 +427,7 @@
         </div>
         <div class="field-grp">
           <label class="field-lbl">소속 지사명</label>
-          <input id="signBranchInp" type="text" value="동진주" placeholder="예: 동진주" />
+          <input id="signBranchInp" type="text" value="" placeholder="소속 지사명 입력" />
         </div>
         <button id="signupSubmitBtn" class="btn-green" type="button" style="width:100%;padding:10px;font-size:13.5px;">가입 신청 (관리자 승인 필요)</button>
       </div>
@@ -441,7 +441,7 @@
         </div>
         <div class="field-grp" style="margin-bottom:6px;">
           <label class="field-lbl">지사명 (PC 설정과 동일하게 입력)</label>
-          <input id="connBranchInp" type="text" value="동진주" placeholder="예: 동진주" />
+          <input id="connBranchInp" type="text" value="" placeholder="지사명 입력" />
         </div>
         <div style="font-size:11px;color:#475569;">
           ※ 한 번 입력하면 이 기기에 암호화 저장되며, 로그인 후 <b>[🔗 폰 접속링크 복사]</b>로 즐겨찾기 URL을 만들 수 있습니다.
@@ -458,7 +458,7 @@
       <div>
         <div class="brand-title">
           <span>🦸 슈퍼히어로 관제 프로</span>
-          <span id="hdrBranchPill" class="branch-pill">동진주</span>
+          <span id="hdrBranchPill" class="branch-pill"></span>
           <span id="hdrUserBadge" class="pill pill-info">관리자</span>
         </div>
         <div id="hdrSyncMeta" class="sync-meta">구글 드라이브 동기화 대기 중...</div>
@@ -495,10 +495,19 @@
             <button class="seg-btn" data-scope="STORE" type="button">🏪 가게별</button>
           </div>
           <div class="seg-group">
-            <button class="seg-btn active" data-period="DAY" type="button">일별 (14일)</button>
-            <button class="seg-btn" data-period="WEEK" type="button">주별 (12주)</button>
-            <button class="seg-btn" data-period="MONTH" type="button">월별 (12개월)</button>
+            <button class="seg-btn active" data-period="TODAY" type="button">오늘</button>
+            <button class="seg-btn" data-period="WEEK" type="button">주별</button>
+            <button class="seg-btn" data-period="MONTH" type="button">월별</button>
+            <button class="seg-btn" data-period="RANGE" type="button">기간지정</button>
           </div>
+        </div>
+
+        <div id="customRangeRow" style="display:none;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:10px;padding:8px 10px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;">
+          <span style="font-size:12px;font-weight:800;color:#1e3a8a;">📅 시작일:</span>
+          <input id="rangeStartInp" type="date" style="padding:5px 8px;border:1px solid #94a3b8;border-radius:6px;font-size:12px;" />
+          <span style="font-size:12px;font-weight:800;color:#1e3a8a;">~ 종료일:</span>
+          <input id="rangeEndInp" type="date" style="padding:5px 8px;border:1px solid #94a3b8;border-radius:6px;font-size:12px;" />
+          <button id="btnApplyRange" class="btn-primary" type="button" style="padding:5px 10px;">조회</button>
         </div>
 
         <div id="entityFilterRow" style="display:none;gap:6px;align-items:center;margin-bottom:10px;">
@@ -556,20 +565,35 @@
       </div>
     </section>
 
-    <!-- TAB 3: 학습 단가 · QTA · 기사 속도 -->
+    <!-- TAB 3: 학습 단가 · QTA · 기사 지연·똥콜 · 상점 출고/자체배달 -->
     <section id="pane-learn" class="tab-pane">
       <div class="card">
         <div class="card-hdr">
-          <div class="card-title">💰 미지정블록 학습 단가 &amp; 상점 QTA · 기사 역량</div>
+          <div>
+            <div class="card-title">💰 학습단가 · QTA · 기사 지연/똥콜 · 상점 출고·자체배달 분석</div>
+            <div style="font-size:11px;color:#0369a1;font-weight:700;">※ 장거리 이동거리 보정 적용 · 일시/복사/오류 취소는 자체배달 계산에서 제외</div>
+          </div>
           <input id="learnSearchInp" type="text" placeholder="상점명·주소·기사명 검색..." style="max-width:240px;" />
         </div>
+
+        <div class="charts-grid">
+          <div class="chart-card">
+            <div class="chart-hdr"><span>🏍️ 기사별 늦은픽업·늦은배달·똥콜·상습지연 (장거리 보정)</span></div>
+            <div id="riderDelayHabitTable" class="table-wrap"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-hdr"><span>🏪 상점별 QTA · 늦은출고 &amp; 자체배달 취소비율</span></div>
+            <div id="storeQtaSelfTable" class="table-wrap"></div>
+          </div>
+        </div>
+
         <div class="charts-grid">
           <div class="chart-card">
             <div class="chart-hdr"><span>📍 출발지·도착지 학습 단가</span></div>
             <div id="learnedFaresTable" class="table-wrap"></div>
           </div>
           <div class="chart-card">
-            <div class="chart-hdr"><span>🏪 상점 조기출고(QTA) &amp; 기사 속도배율</span></div>
+            <div class="chart-hdr"><span>⚡ 기사 속도배율 &amp; 상점 조기출고 요약</span></div>
             <div id="learnedQtaRiderBox"></div>
           </div>
         </div>
@@ -672,11 +696,11 @@
       function loadCfg() {
         try {
           const raw = localStorage.getItem(CFG_KEY);
-          if (!raw) return { webhookUrl: '', branch: '동진주' };
+          if (!raw) return { webhookUrl: 'https://script.google.com/macros/s/AKfycbxg6EXwSLri56XRA25IsySXqcfM9hEvUkr01jCYxHINbzvx5AjudKP-LsK1jCPIQEKV/exec', branch: '' };
           const p = JSON.parse(raw);
           return {
-            webhookUrl: unseal(p.webhookUrl || ''),
-            branch: String(p.branch || '동진주').trim() || '동진주'
+            webhookUrl: unseal(p.webhookUrl || '') || 'https://script.google.com/macros/s/AKfycbxg6EXwSLri56XRA25IsySXqcfM9hEvUkr01jCYxHINbzvx5AjudKP-LsK1jCPIQEKV/exec',
+            branch: String(p.branch || '').trim()
           };
         } catch (e) {
           return { webhookUrl: '', branch: '동진주' };
@@ -758,10 +782,34 @@
 
       let drivePayload = loadCachedDrivePayload() || {};
       let currentSession = loadSession();
-      let scopeMode = 'ALL';   // ALL | RIDER | STORE
-      let periodMode = 'DAY';  // DAY | WEEK | MONTH
+      let scopeMode = 'ALL';     // ALL | RIDER | STORE
+      let periodMode = 'TODAY';  // TODAY | WEEK | MONTH | RANGE
+      let rangeStartDate = '';
+      let rangeEndDate = '';
       let selectedEntity = '';
       let lastAggResult = null;
+
+      function extractPersonCore(nm) {
+        const cleaned = String(nm || '')
+          .replace(/🪶/g, '')
+          .replace(/\[[^\]]*\]/g, ' ')
+          .replace(/\([^)]*\)/g, ' ')
+          .replace(/(?:지점장|부지점장|부장|팀장|실장|소장|관리자|운영자|반장|주임|과장|대리|기사|라이더|동진주|스윙)/g, ' ')
+          .replace(/\s+/g, '')
+          .trim();
+        const kor = cleaned.match(/[가-힣]{2,5}/);
+        return kor ? kor[0] : cleaned;
+      }
+
+      function isSamePersonPhoneAndName(nameA, phoneA, nameB, phoneB) {
+        const pA = String(phoneA || '').replace(/[^0-9]/g, '');
+        const pB = String(phoneB || '').replace(/[^0-9]/g, '');
+        if (!pA || !pB || pA !== pB) return false;
+        const cA = extractPersonCore(nameA);
+        const cB = extractPersonCore(nameB);
+        if (!cA || !cB) return false;
+        return cA === cB;
+      }
 
       function getEffectiveUsersList(payloadObj) {
         const list = (payloadObj && Array.isArray(payloadObj.authUsers)) ? payloadObj.authUsers.slice() : [];
@@ -883,10 +931,9 @@
 
       (function initAuthUiDefaults() {
         const cfg = loadCfg();
-        if (connBranchInp) connBranchInp.value = cfg.branch || '동진주';
-        if (!cfg.webhookUrl && driveAcc) {
-          driveAcc.style.display = 'block';
-        } else if (connUrlInp) {
+        if (connBranchInp) connBranchInp.value = cfg.branch || '';
+        if (driveAcc) driveAcc.style.display = 'none';
+        if (connUrlInp && cfg.webhookUrl) {
           connUrlInp.placeholder = '🔒 드라이브 URL 암호화 저장됨 (변경 시에만 입력)';
         }
       })();
@@ -917,7 +964,7 @@
         const autoChk = Boolean(document.getElementById('autoLoginChk').checked);
 
         const typedUrl = (connUrlInp.value || '').trim();
-        const typedBranch = (connBranchInp.value || '').trim() || '동진주';
+        const typedBranch = (connBranchInp.value || '').trim();
         const cfg = saveCfg({
           webhookUrl: typedUrl || loadCfg().webhookUrl,
           branch: typedBranch
@@ -981,16 +1028,23 @@
         }
 
         const uObj = serverUser || found || { id: uid, name: uid, branch: cfg.branch, role: 'USER' };
+        const resolvedBranch = (uObj && uObj.branch) ? String(uObj.branch).trim() : (cfg.branch || '');
+        if (resolvedBranch) {
+          saveCfg({ webhookUrl: cfg.webhookUrl, branch: resolvedBranch });
+        }
         currentSession = {
           id: uObj.id,
           name: uObj.name || uObj.id,
-          branch: uObj.branch || cfg.branch,
+          branch: resolvedBranch,
           role: uObj.role || 'USER',
           sessionToken: serverToken,
           autoLogin: autoChk,
           loggedAt: Date.now()
         };
         saveSession(currentSession);
+        if (cfg.webhookUrl && resolvedBranch && serverToken) {
+          await fetchDriveData(loadCfg());
+        }
         enterDashboard(syncNote);
       });
 
@@ -998,7 +1052,7 @@
         const uid = (document.getElementById('signIdInp').value || '').trim();
         const upw = (document.getElementById('signPwInp').value || '').trim();
         const uname = (document.getElementById('signNameInp').value || '').trim();
-        const ubranch = (document.getElementById('signBranchInp').value || '').trim() || '동진주';
+        const ubranch = (document.getElementById('signBranchInp').value || '').trim() || '미지정';
         const cfg = loadCfg();
 
         if (!uid || upw.length < 4) {
@@ -1050,11 +1104,21 @@
         authScreen.style.display = 'none';
         appWrap.classList.add('open');
         const cfg = loadCfg();
-        document.getElementById('hdrBranchPill').textContent = (drivePayload.branchName || cfg.branch || '동진주');
+        const isAdm = currentSession && currentSession.role === 'ADMIN';
+        const brDisp = drivePayload.branchName || cfg.branch || '';
+        const pillEl = document.getElementById('hdrBranchPill');
+        if (pillEl) {
+          pillEl.textContent = brDisp;
+          pillEl.style.display = brDisp ? 'inline-block' : 'none';
+        }
         document.getElementById('hdrUserBadge').textContent =
-          (currentSession.role === 'ADMIN' ? '👑 ' : '👤 ') + currentSession.name;
-        document.getElementById('setBranchInp').value = cfg.branch || '동진주';
-        document.getElementById('adminUserManageCard').style.display = currentSession.role === 'ADMIN' ? 'block' : 'none';
+          (isAdm ? '👑 ' : '👤 ') + currentSession.name;
+        document.getElementById('setBranchInp').value = cfg.branch || '';
+        document.getElementById('adminUserManageCard').style.display = isAdm ? 'block' : 'none';
+        const magicBtn1 = document.getElementById('btnCopyMagicLink');
+        const magicBtn2 = document.getElementById('btnCopyMagicLink2');
+        if (magicBtn1) magicBtn1.style.display = isAdm ? 'inline-block' : 'none';
+        if (magicBtn2) magicBtn2.style.display = isAdm ? 'inline-block' : 'none';
 
         const updStr = drivePayload.updatedAt
           ? new Date(drivePayload.updatedAt).toLocaleString()
@@ -1087,9 +1151,10 @@
       });
 
       function copyMagicAccessLink() {
+        if (!currentSession || currentSession.role !== 'ADMIN') return;
         const cfg = loadCfg();
         const base = location.origin + location.pathname;
-        const link = cfg.webhookUrl
+        const link = (cfg.webhookUrl && cfg.branch)
           ? (base + '?url=' + encodeURIComponent(cfg.webhookUrl) + '&branch=' + encodeURIComponent(cfg.branch))
           : base;
         if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -1172,10 +1237,34 @@
         return Math.round((totalMs / 60000) * 10) / 10;
       }
 
+      function getTodayBizKey() {
+        const now = new Date();
+        // 05:00 이전 새벽이면 전일 영업일로 취급
+        const shifted = new Date(now.getTime() - 5 * 3600 * 1000);
+        const y = shifted.getFullYear();
+        const m = String(shifted.getMonth() + 1).padStart(2, '0');
+        const d = String(shifted.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + d;
+      }
+
       function aggregateAnalytics() {
         const ledger = (drivePayload && drivePayload.analyticsLedger) || { days: {} };
         const daysObj = ledger.days || {};
-        const dayKeys = Object.keys(daysObj).sort();
+        const allDayKeys = Object.keys(daysObj).sort();
+        const todayKey = getTodayBizKey();
+
+        const dayKeys = allDayKeys.filter(function (dk) {
+          if (periodMode === 'TODAY') {
+            return dk === todayKey || dk === allDayKeys[allDayKeys.length - 1];
+          }
+          if (periodMode === 'RANGE') {
+            if (rangeStartDate && dk < rangeStartDate) return false;
+            if (rangeEndDate && dk > rangeEndDate) return false;
+            return true;
+          }
+          return true;
+        });
+
         const bucketMap = {};
         const entityTotals = {};
 
@@ -1214,6 +1303,15 @@
             });
           } else {
             const riders = dObj.riders || {};
+            const contacts = (drivePayload && drivePayload.riderContacts) || {};
+            function getPhoneDigits(nm) {
+              const c = contacts[nm];
+              if (c && c.phone) {
+                const dg = String(c.phone).replace(/[^0-9]/g, '');
+                if (dg.length >= 9) return dg;
+              }
+              return '';
+            }
             Object.keys(riders).forEach(function (rk) {
               const rr = riders[rk];
               if (!rr) return;
@@ -1222,10 +1320,24 @@
                 ? Math.max(activeM, Math.round(((rr.lastMs - rr.firstMs) / 60000) * 10) / 10)
                 : activeM;
 
-              if (!entityTotals[rk]) {
-                entityTotals[rk] = { name: rk, isManager: Boolean(rr.isManager), count: 0, shCount: 0, vroongCount: 0, grossFare: 0, riderFee: 0, netProfit: 0, totalKm: 0, spanMin: 0, activeMin: 0 };
+              const ph = getPhoneDigits(rk) || String(rr.phone || '').replace(/[^0-9]/g, '');
+              let targetKey = rk;
+              if (ph) {
+                const hitKey = Object.keys(entityTotals).find(function (ek) {
+                  return entityTotals[ek] && isSamePersonPhoneAndName(rk, ph, entityTotals[ek].name, entityTotals[ek].phone);
+                });
+                if (hitKey) {
+                  targetKey = hitKey;
+                  if (String(rk).length >= String(entityTotals[hitKey].name).length) {
+                    entityTotals[hitKey].name = rk;
+                  }
+                }
               }
-              const et = entityTotals[rk];
+
+              if (!entityTotals[targetKey]) {
+                entityTotals[targetKey] = { name: rk, phone: ph, isManager: Boolean(rr.isManager), count: 0, shCount: 0, vroongCount: 0, grossFare: 0, riderFee: 0, netProfit: 0, totalKm: 0, spanMin: 0, activeMin: 0 };
+              }
+              const et = entityTotals[targetKey];
               et.count += (rr.count || 0); et.shCount += (rr.shCount || 0); et.vroongCount += (rr.vroongCount || 0);
               et.grossFare += (rr.grossFare || 0); et.riderFee += (rr.riderFee || 0); et.netProfit += (rr.netProfit || 0);
               et.totalKm += (rr.totalKm || 0); et.spanMin += spanM; et.activeMin += activeM;
@@ -1238,7 +1350,7 @@
           }
         });
 
-        const maxPts = periodMode === 'DAY' ? 14 : 12;
+        const maxPts = periodMode === 'TODAY' ? 1 : (periodMode === 'RANGE' ? 31 : 12);
         const series = Object.keys(bucketMap).sort().slice(-maxPts).map(function (k) {
           const b = bucketMap[k];
           const workHourly = b.spanMin > 0 ? Math.round(b.netProfit / (b.spanMin / 60)) : 0;
@@ -1473,11 +1585,39 @@
 
       document.querySelectorAll('.seg-btn[data-period]').forEach(function (btn) {
         btn.addEventListener('click', function () {
-          periodMode = btn.getAttribute('data-period') || 'DAY';
+          periodMode = btn.getAttribute('data-period') || 'TODAY';
+          const rangeRow = document.getElementById('customRangeRow');
+          if (rangeRow) {
+            rangeRow.style.display = periodMode === 'RANGE' ? 'flex' : 'none';
+            if (periodMode === 'RANGE' && lastAggResult && lastAggResult.dayKeys && lastAggResult.dayKeys.length) {
+              const sInp = document.getElementById('rangeStartInp');
+              const eInp = document.getElementById('rangeEndInp');
+              if (sInp && !sInp.value) {
+                const idx = Math.max(0, lastAggResult.dayKeys.length - 7);
+                rangeStartDate = lastAggResult.dayKeys[idx];
+                sInp.value = rangeStartDate;
+              }
+              if (eInp && !eInp.value) {
+                rangeEndDate = lastAggResult.dayKeys[lastAggResult.dayKeys.length - 1];
+                eInp.value = rangeEndDate;
+              }
+            }
+          }
           syncAnalyticsFilterButtons();
           renderAnalyticsTab();
         });
       });
+
+      const applyRangeBtn = document.getElementById('btnApplyRange');
+      if (applyRangeBtn) {
+        applyRangeBtn.addEventListener('click', function () {
+          const sInp = document.getElementById('rangeStartInp');
+          const eInp = document.getElementById('rangeEndInp');
+          rangeStartDate = sInp ? (sInp.value || '') : '';
+          rangeEndDate = eInp ? (eInp.value || '') : '';
+          renderAnalyticsTab();
+        });
+      }
 
       document.getElementById('entitySelect').addEventListener('change', function () {
         selectedEntity = this.value || '';
@@ -1619,6 +1759,63 @@
             }).join('') + '</tbody></table></div>';
 
         document.getElementById('learnedQtaRiderBox').innerHTML = html;
+
+        // 3) 기사별 늦은픽업·늦은배달·똥콜·상습지연(장거리 보정) 표 렌더링
+        const rHabitEl = document.getElementById('riderDelayHabitTable');
+        if (rHabitEl) {
+          const rRows = perfList.map(function (r) {
+            const pLate = Number(r.pickupLateCount || 0);
+            const dLate = Number(r.dropLateCount || 0);
+            const badDispatch = Number(r.badDispatchCount || r.aggressiveCount || 0);
+            const sf = Number(r.speedFactor || 1.0);
+            // 장거리 이동 보정: 속도배율이 1.08 이하면 장거리·동선 보정으로 상습지연 점수 경감
+            const distComp = sf <= 1.08 ? 0.72 : 1.0;
+            const habitScore = Math.round(((pLate * 1.2 + dLate * 1.4) * distComp) * 10) / 10;
+            const habitBadge = habitScore >= 5
+              ? '<span class="pill pill-urgent">상습 (' + habitScore + ')</span>'
+              : (habitScore >= 2.5 ? '<span class="pill pill-warn">주의 (' + habitScore + ')</span>' : '<span class="pill pill-ok">양호 (' + habitScore + ')</span>');
+            return {
+              name: r.rider, pLate: pLate, dLate: dLate, badDispatch: badDispatch, habitBadge: habitBadge, habitScore: habitScore
+            };
+          }).sort(function (a, b) { return b.habitScore - a.habitScore; });
+
+          rHabitEl.innerHTML = !rRows.length
+            ? '<div class="empty-box">기사 지연/똥콜 데이터가 없습니다.</div>'
+            : '<table><thead><tr><th>기사명</th><th>늦은픽업</th><th>늦은배달</th><th>똥콜처리</th><th>상습지연(장거리보정)</th></tr></thead><tbody>' +
+              rRows.slice(0, 30).map(function (x) {
+                return '<tr><td><strong>' + esc(x.name) + '</strong></td><td>' + x.pLate + '건</td><td>' + x.dLate + '건</td>' +
+                  '<td style="color:#b45309;font-weight:800;">' + x.badDispatch + '건</td><td>' + x.habitBadge + '</td></tr>';
+              }).join('') + '</tbody></table>';
+        }
+
+        // 4) 상점별 QTA·늦은출고 & 자체배달 취소비율(일시/복사/오류 취소 제외) 표 렌더링
+        const sTableEl = document.getElementById('storeQtaSelfTable');
+        if (sTableEl) {
+          const convMap = (drivePayload && drivePayload.storeRcvConv) || {};
+          const sRows = prepList.map(function (s) {
+            const cRec = convMap[s.store] || {};
+            const selfDrops = Number(cRec.dropped || 0);
+            const convs = Number(cRec.converted || 0);
+            const denom = selfDrops + convs;
+            const cancelRate = denom >= 3 ? Math.round((selfDrops / denom) * 100) : 0;
+            const isSelfHeavy = denom >= 3 && cancelRate >= 35;
+            const qtaVal = Number(s.avgDspToPkpMin || 0);
+            const latePrepFlag = qtaVal >= 14 ? '<span class="pill pill-urgent">늦은출고 (' + qtaVal + '분)</span>' : '<span class="pill pill-ok">' + qtaVal + '분</span>';
+            const selfBadge = isSelfHeavy
+              ? '<span class="pill pill-warn">자체많음 ' + cancelRate + '% (' + selfDrops + '/' + denom + ')</span>'
+              : '<span class="pill pill-info">' + (denom >= 3 ? (cancelRate + '%') : '일시/표본부족') + '</span>';
+            return {
+              store: s.store, qtaVal: qtaVal, latePrepFlag: latePrepFlag, selfBadge: selfBadge, cancelRate: cancelRate
+            };
+          }).sort(function (a, b) { return (b.cancelRate - a.cancelRate) || (b.qtaVal - a.qtaVal); });
+
+          sTableEl.innerHTML = !sRows.length
+            ? '<div class="empty-box">상점 QTA 및 자체배달 취소 데이터가 없습니다.</div>'
+            : '<table><thead><tr><th>상점명</th><th>QTA / 출고속도</th><th>자체배달 취소비율(예외제외)</th></tr></thead><tbody>' +
+              sRows.slice(0, 30).map(function (x) {
+                return '<tr><td><strong>' + esc(x.store) + '</strong></td><td>' + x.latePrepFlag + '</td><td>' + x.selfBadge + '</td></tr>';
+              }).join('') + '</tbody></table>';
+        }
       }
       document.getElementById('learnSearchInp').addEventListener('input', renderLearnTab);
 
@@ -1640,10 +1837,31 @@
             const btns = (u.id === 'admin' || u.id === 'ondal78')
               ? '<span style="color:#64748b;font-size:11px;">관리자</span>'
               : ('<button type="button" class="btn-green btn-u-act" data-uid="' + esc(u.id) + '" data-act="APPROVED" style="padding:3px 7px;font-size:11px;">승인</button> ' +
+                 '<button type="button" class="btn-sub btn-u-br" data-uid="' + esc(u.id) + '" style="padding:3px 7px;font-size:11px;">지사변경</button> ' +
                  '<button type="button" class="btn-danger btn-u-act" data-uid="' + esc(u.id) + '" data-act="REJECTED" style="padding:3px 7px;font-size:11px;">제한</button>');
             return '<tr><td><strong>' + esc(u.id) + '</strong></td><td>' + esc(u.name || '-') + '</td><td>' + esc(u.branch || '-') + '</td>' +
               '<td>' + esc(u.role || 'USER') + '</td><td>' + stPill + '</td><td>' + btns + '</td></tr>';
           }).join('') + '</tbody></table>';
+
+        document.querySelectorAll('#usersTableWrap .btn-u-br[data-uid]').forEach(function (btn) {
+          btn.addEventListener('click', async function () {
+            const uid = btn.getAttribute('data-uid');
+            const list = getEffectiveUsersList(drivePayload);
+            const target = list.find(function (x) { return x && x.id === uid; });
+            if (!target) return;
+            const nextBr = window.prompt('[' + uid + '] 계정의 지사명을 입력하세요 (변경 시 해당 지사 폴더·데이터로 전환):', target.branch || '');
+            if (nextBr === null) return;
+            const cleanBr = String(nextBr).trim();
+            if (!cleanBr) return;
+            target.branch = cleanBr;
+            target.updatedAt = Date.now();
+            btn.disabled = true;
+            await pushMergedUsersToDrive(list);
+            saveCfg({ webhookUrl: loadCfg().webhookUrl, branch: cleanBr });
+            await fetchDriveData(loadCfg());
+            enterDashboard('');
+          });
+        });
 
         document.querySelectorAll('.btn-u-act[data-uid]').forEach(function (btn) {
           btn.addEventListener('click', async function () {
