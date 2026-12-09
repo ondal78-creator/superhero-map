@@ -455,6 +455,55 @@
       font-size: 10.5px;
     }
     .wait-top3-item:hover { border-color: #2563eb; background: #eff6ff; }
+    .hud-bottom-badges {
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      right: 8px;
+      z-index: 20;
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      align-items: center;
+      pointer-events: none;
+    }
+    .hud-wbadge {
+      pointer-events: auto;
+      cursor: pointer;
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-size: 10.5px;
+      font-weight: 800;
+      background: rgba(254, 242, 242, 0.96);
+      border: 1.5px solid #ef4444;
+      color: #991b1b;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.24);
+      max-width: 240px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      user-select: none;
+    }
+    .hud-wbadge.is-warn {
+      background: rgba(255, 251, 235, 0.96);
+      border-color: #f59e0b;
+      color: #92400e;
+    }
+    .hud-wbadge.is-vroong {
+      background: rgba(240, 253, 244, 0.96);
+      border-color: #22c55e;
+      color: #065f46;
+    }
+    .hud-wbadge.is-ok {
+      cursor: default;
+      background: rgba(236, 253, 245, 0.94);
+      border-color: #10b981;
+      color: #065f46;
+    }
+    .hud-wbadge.is-selected {
+      box-shadow: 0 0 0 2.5px rgba(37, 99, 235, 0.45);
+      border-color: #1d4ed8;
+    }
 
   </style>
 </head>
@@ -472,6 +521,7 @@
       </div>
       <div id="hudZoneBar" class="hud-zone-bar"></div>
       <div id="map"></div>
+      <div id="hudBottomBadges" class="hud-bottom-badges"></div>
     </div>
     <aside id="riderSidebar" class="rider-sidebar">
       <div class="rs-header">
@@ -837,7 +887,11 @@
             }
 
             // 기사가 클릭(선택)된 경우: 콜 상세 정보(출발·도착·단가·거리·픽업·QTA·ETA) 전체 표시
-            const fareStr = (c.fare !== null && c.fare !== undefined) ? (Number(c.fare).toLocaleString() + '원') : '-';
+            const feeN = Number(c.riderFee || 0);
+            const netN = (c.netProfit !== null && c.netProfit !== undefined) ? Number(c.netProfit) : Math.max(0, Number(c.fare || 0) - feeN);
+            const fareStr = (c.fare !== null && c.fare !== undefined)
+              ? (feeN > 0 ? ('순수익 ' + netN.toLocaleString() + '원 (' + Number(c.fare).toLocaleString() + '-' + feeN.toLocaleString() + ')') : (Number(c.fare).toLocaleString() + '원'))
+              : '-';
             const distStr = (c.distanceKm !== null && c.distanceKm !== undefined) ? (c.distanceKm + 'km') : '-';
             const pkpStr = (c.pickupMin !== null && c.pickupMin !== undefined) ? (c.pickupMin + '분') : '-';
             const qtaStr = c.isPackingReady ? '0분(포장완료)' : ((c.qtaMin || 0) + '분');
@@ -1023,7 +1077,30 @@
         const actors = showOther
           ? rawActors
           : rawActors.filter(function (a) { return !a.isOtherBranch; });
-        const waitingOrders = Array.isArray(payload.waitingOrders) ? payload.waitingOrders : [];
+        const rawWaitingOrders = Array.isArray(payload.waitingOrders) ? payload.waitingOrders : [];
+        const hiddenRcvInPayload = rawWaitingOrders.filter(function (w) { return w && (w.isReceptionOnly || w.status === '접수'); }).length;
+        const hiddenRcvTotal = Math.max(Number(payload.hiddenReceptionCount || 0), hiddenRcvInPayload);
+        const waitingOrders = rawWaitingOrders.filter(function (w) { return w && !w.isReceptionOnly && w.status !== '접수'; });
+
+        const hudBottomBadges = document.getElementById('hudBottomBadges');
+        if (hudBottomBadges) {
+          const bList = Array.isArray(payload.mapAlertBadges) ? payload.mapAlertBadges : [];
+          if (!bList.length) {
+            hudBottomBadges.innerHTML = '<span class="hud-wbadge is-ok">✅ 현재 관제 경고·문제 없음</span>';
+          } else {
+            hudBottomBadges.innerHTML = bList.map(function (b) {
+              const cls = b.level === 'URGENT' ? '' : (b.level === 'VROONG' ? ' is-vroong' : ' is-warn');
+              const selCls = (localSelectedFilter && b.filterTarget && localSelectedFilter === b.filterTarget) ? ' is-selected' : '';
+              return '<span class="hud-wbadge' + cls + selCls + '" data-hb="' + escapeHtml(b.filterTarget || '') + '" title="' + escapeHtml(b.fullTitle || b.label) + '">' + escapeHtml(b.label) + '</span>';
+            }).join('');
+            hudBottomBadges.querySelectorAll('.hud-wbadge[data-hb]').forEach(function (el) {
+              el.addEventListener('click', function () {
+                const ft = el.getAttribute('data-hb') || '';
+                if (ft) setSelectedFilter(ft, true);
+              });
+            });
+          }
+        }
 
         if (hudZoneBar && Array.isArray(payload.zoneSignals)) {
           hudZoneBar.innerHTML = payload.zoneSignals.slice(0, 8).map(function (s) {
@@ -1257,7 +1334,8 @@
         hudPill.textContent =
           region + ' · 👑' + mgrCnt + ' · 🏍️' + rdrCnt +
           (showOther ? (' · 🏢타사 ' + otherCnt) : '') +
-          ' · 🟠요청 ' + reqWaitCnt + ' · 🟢부릉 ' + vroongWaitCnt + ' · ⚪접수 ' + rcvWaitCnt;
+          ' · 🟠요청 ' + reqWaitCnt + ' · 🟢부릉 ' + vroongWaitCnt +
+          (hiddenRcvTotal > 0 ? (' · ⚪내부접수 ' + hiddenRcvTotal) : '');
 
         // 새로 특정 기사를 클릭한 직후에만 해당 기사와 수행 콜이 한눈에 들어오도록 자동 포커스
         if (hasFocus && localSelectedFilter !== lastAutoFitFilter && lastFocusedPoints.length >= 2) {

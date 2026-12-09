@@ -1,0 +1,1587 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>슈퍼히어로 관제 프로 · 모바일/웹 통합 대시보드</title>
+  <style>
+    * { box-sizing: border-box; }
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --sub: #475569;
+      --primary: #1d4ed8;
+      --primary-light: #eff6ff;
+      --green: #059669;
+      --green-light: #ecfdf5;
+      --amber: #d97706;
+      --red: #dc2626;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Malgun Gothic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #f8fafc;
+      color: var(--text);
+      transition: all 0.12s ease;
+    }
+    button:hover { border-color: var(--primary); background: #e2e8f0; }
+    button.btn-primary { background: var(--primary); border-color: #1e40af; color: #ffffff; }
+    button.btn-primary:hover { background: #1e40af; }
+    button.btn-green { background: var(--green); border-color: #047857; color: #ffffff; }
+    button.btn-amber { background: var(--amber); border-color: #b45309; color: #ffffff; }
+    button.btn-danger { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; }
+
+    input[type="text"], input[type="password"], select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #94a3b8;
+      border-radius: 7px;
+      font-size: 13px;
+      background: #ffffff;
+      color: var(--text);
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+    }
+
+    /* 로그인 & 회원가입 모달 게이트 */
+    .auth-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+    }
+    .auth-box {
+      width: 100%;
+      max-width: 400px;
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 22px 20px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+    }
+    .auth-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 18px;
+      font-weight: 900;
+      color: #1e3a8a;
+      margin-bottom: 4px;
+    }
+    .auth-desc {
+      font-size: 12px;
+      color: var(--sub);
+      margin-bottom: 14px;
+    }
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 14px;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 8px;
+    }
+    .auth-tab {
+      border: none;
+      background: transparent;
+      padding: 7px;
+      font-size: 12.5px;
+      color: var(--sub);
+    }
+    .auth-tab.active {
+      background: #ffffff;
+      color: var(--primary);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.12);
+    }
+    .field-grp { margin-bottom: 10px; }
+    .field-lbl {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #334155;
+      margin-bottom: 4px;
+    }
+    .drive-conn-accordion {
+      margin-top: 12px;
+      padding: 10px;
+      border-radius: 8px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+    }
+    .auth-msg {
+      margin-top: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      min-height: 18px;
+      word-break: break-word;
+    }
+
+    /* 메인 대시보드 앱 레이아웃 */
+    .app-wrap {
+      display: none;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 10px 12px 36px;
+    }
+    .app-wrap.open { display: block; }
+
+    .top-header {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+    }
+    .brand-title {
+      font-size: 15px;
+      font-weight: 900;
+      color: #1e3a8a;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .branch-pill {
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 800;
+      background: #dbeafe;
+      color: #1e40af;
+    }
+    .sync-meta {
+      font-size: 11px;
+      color: var(--sub);
+      margin-top: 2px;
+    }
+    .hdr-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* 내비게이션 탭 */
+    .nav-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .nav-btn {
+      padding: 9px 6px;
+      font-size: 12.5px;
+      font-weight: 800;
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      color: #334155;
+      border-radius: 9px;
+      text-align: center;
+    }
+    .nav-btn.active {
+      background: var(--primary);
+      border-color: #1e40af;
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(29, 78, 216, 0.22);
+    }
+
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+    }
+    .card-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      padding-bottom: 7px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .card-title {
+      font-size: 14px;
+      font-weight: 900;
+      color: #0f172a;
+    }
+
+    .filter-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .seg-group {
+      display: inline-flex;
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #475569;
+      border-radius: 6px;
+    }
+    .seg-btn.active {
+      background: #ffffff;
+      color: var(--primary);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 720px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .nav-btn { font-size: 11.5px; padding: 8px 4px; }
+    }
+    .kpi-box {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      padding: 10px 11px;
+    }
+    .kpi-lbl { font-size: 11px; font-weight: 700; color: var(--sub); }
+    .kpi-val { font-size: 17px; font-weight: 900; color: #0f172a; margin-top: 3px; }
+    .kpi-sub { font-size: 11px; font-weight: 700; color: #0369a1; margin-top: 2px; }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 820px) {
+      .charts-grid { grid-template-columns: 1fr; }
+    }
+    .chart-card {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      padding: 10px 12px;
+    }
+    .chart-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+    .chart-svg {
+      display: block;
+      width: 100%;
+      height: 190px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      text-align: left;
+    }
+    th {
+      background: #f1f5f9;
+      color: #334155;
+      font-weight: 800;
+      padding: 8px 10px;
+      border-bottom: 1px solid #cbd5e1;
+      white-space: nowrap;
+    }
+    td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #e2e8f0;
+      white-space: nowrap;
+    }
+    tr.clickable-row { cursor: pointer; }
+    tr.clickable-row:hover { background: #eff6ff; }
+    tr.is-selected-row { background: #dbeafe; font-weight: 800; }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 10px;
+      font-size: 10.5px;
+      font-weight: 800;
+    }
+    .pill-ok { background: #d1fae5; color: #065f46; }
+    .pill-warn { background: #fef3c7; color: #92400e; }
+    .pill-urgent { background: #fee2e2; color: #991b1b; }
+    .pill-info { background: #e0f2fe; color: #0369a1; }
+
+    .date-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 6px;
+    }
+    .date-chip {
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #eff6ff;
+      border: 1px solid #93c5fd;
+      color: #1e3a8a;
+    }
+    .empty-box {
+      padding: 22px 12px;
+      text-align: center;
+      color: var(--sub);
+      font-size: 12.5px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. 로그인 & 가입하기(승인제) 게이트 화면 -->
+  <div id="authScreen" class="auth-screen">
+    <div class="auth-box">
+      <div class="auth-brand">🦸 슈퍼히어로 관제 프로</div>
+      <div class="auth-desc">모바일 · 외부 PC 원격 실적·관제 대시보드 (구글 드라이브 보안 동기화)</div>
+
+      <div class="auth-tabs">
+        <button id="tabLoginBtn" class="auth-tab active" type="button">로그인</button>
+        <button id="tabSignupBtn" class="auth-tab" type="button">가입 신청</button>
+      </div>
+
+      <div id="loginFormPane">
+        <div class="field-grp">
+          <label class="field-lbl">아이디</label>
+          <input id="loginIdInp" type="text" placeholder="아이디 입력 (기본 관리자: admin)" autocomplete="username" />
+        </div>
+        <div class="field-grp">
+          <label class="field-lbl">비밀번호</label>
+          <input id="loginPwInp" type="password" placeholder="비밀번호 입력 (기본 관리자: 0000)" autocomplete="current-password" />
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;cursor:pointer;">
+            <input id="autoLoginChk" type="checkbox" checked /> 자동 로그인 유지
+          </label>
+          <button id="toggleDriveSetupBtn" type="button" style="padding:3px 7px;font-size:11px;">⚙️ 드라이브 연결설정</button>
+        </div>
+        <button id="loginSubmitBtn" class="btn-primary" type="button" style="width:100%;padding:10px;font-size:13.5px;">로그인 및 데이터 불러오기</button>
+      </div>
+
+      <div id="signupFormPane" style="display:none;">
+        <div class="field-grp">
+          <label class="field-lbl">희망 아이디</label>
+          <input id="signIdInp" type="text" placeholder="영문/숫자 아이디" />
+        </div>
+        <div class="field-grp">
+          <label class="field-lbl">비밀번호 (4자 이상)</label>
+          <input id="signPwInp" type="password" placeholder="비밀번호 4자 이상" />
+        </div>
+        <div class="field-grp">
+          <label class="field-lbl">이름 / 직함</label>
+          <input id="signNameInp" type="text" placeholder="예: 홍길동 팀장" />
+        </div>
+        <div class="field-grp">
+          <label class="field-lbl">소속 지사명</label>
+          <input id="signBranchInp" type="text" value="동진주" placeholder="예: 동진주" />
+        </div>
+        <button id="signupSubmitBtn" class="btn-green" type="button" style="width:100%;padding:10px;font-size:13.5px;">가입 신청 (관리자 승인 필요)</button>
+      </div>
+
+      <!-- 구글 드라이브 웹앱 URL 연결 설정 -->
+      <div id="driveSetupAccordion" class="drive-conn-accordion" style="display:none;">
+        <div style="font-size:11.5px;font-weight:800;color:#1e3a8a;margin-bottom:6px;">🔗 PC 확장 프로그램 구글 드라이브 연동 정보</div>
+        <div class="field-grp">
+          <label class="field-lbl">구글 Apps Script 웹앱 URL (/exec)</label>
+          <input id="connUrlInp" type="password" placeholder="https://script.google.com/macros/s/.../exec" />
+        </div>
+        <div class="field-grp" style="margin-bottom:6px;">
+          <label class="field-lbl">지사명 (PC 설정과 동일하게 입력)</label>
+          <input id="connBranchInp" type="text" value="동진주" placeholder="예: 동진주" />
+        </div>
+        <div style="font-size:11px;color:#475569;">
+          ※ 한 번 입력하면 이 기기에 암호화 저장되며, 로그인 후 <b>[🔗 폰 접속링크 복사]</b>로 즐겨찾기 URL을 만들 수 있습니다.
+        </div>
+      </div>
+
+      <div id="authFeedbackMsg" class="auth-msg"></div>
+    </div>
+  </div>
+
+  <!-- 2. 로그인 성공 후 대시보드 본문 -->
+  <div id="appWrap" class="app-wrap">
+    <header class="top-header">
+      <div>
+        <div class="brand-title">
+          <span>🦸 슈퍼히어로 관제 프로</span>
+          <span id="hdrBranchPill" class="branch-pill">동진주</span>
+          <span id="hdrUserBadge" class="pill pill-info">관리자</span>
+        </div>
+        <div id="hdrSyncMeta" class="sync-meta">구글 드라이브 동기화 대기 중...</div>
+      </div>
+      <div class="hdr-actions">
+        <button id="btnRefreshNow" class="btn-green" type="button">🔄 최신 동기화</button>
+        <button id="btnCopyMagicLink" class="btn-primary" type="button" title="웹앱 주소가 포함된 원클릭 접속 링크 복사">🔗 폰 접속링크 복사</button>
+        <button id="btnLogout" class="btn-danger" type="button">로그아웃</button>
+      </div>
+    </header>
+
+    <nav class="nav-bar">
+      <button class="nav-btn active" data-nav="analytics" type="button">📊 실적·추이 그래프</button>
+      <button class="nav-btn" data-nav="live" type="button">📡 실시간 관제</button>
+      <button class="nav-btn" data-nav="learn" type="button">💰 학습단가·QTA</button>
+      <button class="nav-btn" data-nav="settings" type="button">⚙️ 계정·연동설정</button>
+    </nav>
+
+    <!-- TAB 1: 일·주·월 실적·수익 분석 & 추이 그래프 -->
+    <section id="pane-analytics" class="tab-pane active">
+      <div class="card">
+        <div class="card-hdr">
+          <div>
+            <div class="card-title">📊 일 · 주 · 월 실적 &amp; 수익 추이 분석</div>
+            <div id="anBizRuleNote" style="font-size:11px;color:#0369a1;font-weight:700;">📅 영업일 기준: 05:00 ~ 익일 04:59 (순수익 = 배송비 - 기사수수료)</div>
+          </div>
+          <button id="btnExportCsv" class="btn-primary" type="button">📥 엑셀(CSV) 다운로드</button>
+        </div>
+
+        <div class="filter-toolbar">
+          <div class="seg-group">
+            <button class="seg-btn active" data-scope="ALL" type="button">🏢 지사 전체</button>
+            <button class="seg-btn" data-scope="RIDER" type="button">🏍️ 기사별</button>
+            <button class="seg-btn" data-scope="STORE" type="button">🏪 가게별</button>
+          </div>
+          <div class="seg-group">
+            <button class="seg-btn active" data-period="DAY" type="button">일별 (14일)</button>
+            <button class="seg-btn" data-period="WEEK" type="button">주별 (12주)</button>
+            <button class="seg-btn" data-period="MONTH" type="button">월별 (12개월)</button>
+          </div>
+        </div>
+
+        <div id="entityFilterRow" style="display:none;gap:6px;align-items:center;margin-bottom:10px;">
+          <select id="entitySelect" style="max-width:300px;"></select>
+          <button id="btnResetEntity" type="button">전체 비교로 돌아가기</button>
+        </div>
+
+        <div id="kpiGrid" class="kpi-grid"></div>
+
+        <div class="charts-grid">
+          <div class="chart-card">
+            <div class="chart-hdr">
+              <span id="c1Title">📈 순수익(막대) &amp; 완료 콜 수(선) 추이</span>
+              <span id="c1Legend" style="font-size:11px;color:#475569;">단위: 원 / 건</span>
+            </div>
+            <div id="c1Body"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-hdr">
+              <span id="c2Title">⏱️ 실수행 시급(파랑) &amp; 가동률%(초록) 추이</span>
+              <span id="c2Legend" style="font-size:11px;color:#475569;">합배차 시간중복 제거</span>
+            </div>
+            <div id="c2Body"></div>
+          </div>
+        </div>
+
+        <div style="margin-bottom:10px;">
+          <div style="font-size:12px;font-weight:800;color:#1e3a8a;margin-bottom:4px;">📅 저장된 영업일 내역</div>
+          <div id="savedDaysChips" class="date-chips"></div>
+        </div>
+
+        <div class="card-title" id="rankTableTitle" style="font-size:13px;margin-bottom:6px;">🏆 기사별 누적 실적 비교 (행 클릭 시 개인 추이 그래프 보기)</div>
+        <div id="rankTableWrap" class="table-wrap"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: 실시간 관제 현황 스냅샷 -->
+    <section id="pane-live" class="tab-pane">
+      <div class="card">
+        <div class="card-hdr">
+          <div class="card-title">📡 사무실 PC 실시간 관제 현황 스냅샷</div>
+          <span id="liveSnapClock" class="pill pill-info">동기화 시각 확인 중</span>
+        </div>
+        <div id="liveKpiGrid" class="kpi-grid"></div>
+        <div class="charts-grid">
+          <div class="chart-card">
+            <div class="chart-hdr"><span>🏍️ 수행 중 기사 · 관리자 현황</span></div>
+            <div id="liveRidersList"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-hdr"><span>🚨 관제 경보 · 부릉 연동 요약</span></div>
+            <div id="liveAlertsList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: 학습 단가 · QTA · 기사 속도 -->
+    <section id="pane-learn" class="tab-pane">
+      <div class="card">
+        <div class="card-hdr">
+          <div class="card-title">💰 미지정블록 학습 단가 &amp; 상점 QTA · 기사 역량</div>
+          <input id="learnSearchInp" type="text" placeholder="상점명·주소·기사명 검색..." style="max-width:240px;" />
+        </div>
+        <div class="charts-grid">
+          <div class="chart-card">
+            <div class="chart-hdr"><span>📍 출발지·도착지 학습 단가</span></div>
+            <div id="learnedFaresTable" class="table-wrap"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-hdr"><span>🏪 상점 조기출고(QTA) &amp; 기사 속도배율</span></div>
+            <div id="learnedQtaRiderBox"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: 계정 관리 & 드라이브 연동 설정 -->
+    <section id="pane-settings" class="tab-pane">
+      <div id="adminUserManageCard" class="card" style="display:none;">
+        <div class="card-hdr">
+          <div class="card-title">🛡️ 사용자 계정 · 가입 승인 관리 (관리자 전용)</div>
+          <span id="pendingBadge" class="pill pill-warn">승인대기 0명</span>
+        </div>
+        <div id="usersTableWrap" class="table-wrap"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <div class="card-title">⚙️ 구글 드라이브 연동 &amp; 모바일 즐겨찾기 설정</div>
+        </div>
+        <div class="field-grp" style="max-width:560px;">
+          <label class="field-lbl">구글 Apps Script 웹앱 URL (/exec)</label>
+          <input id="setUrlInp" type="password" placeholder="변경 시에만 새 URL 입력" />
+        </div>
+        <div class="field-grp" style="max-width:260px;">
+          <label class="field-lbl">지사명</label>
+          <input id="setBranchInp" type="text" placeholder="예: 동진주" />
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+          <button id="btnSaveDriveSettings" class="btn-primary" type="button">설정 저장 및 새로고침</button>
+          <button id="btnCopyMagicLink2" class="btn-green" type="button">🔗 스마트폰/PC 원클릭 접속링크 복사</button>
+        </div>
+        <div id="setStatusLine" style="margin-top:8px;font-size:12px;font-weight:700;color:#059669;"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const CFG_KEY = 'sh_web_dash_cfg_v1';
+      const SESS_KEY = 'sh_web_dash_sess_v1';
+      const CACHE_KEY = 'sh_web_dash_cache_v1';
+      const SALT = 'SH_WEB_DASH_2026';
+
+      function seal(s) {
+        const str = String(s || '').trim();
+        if (!str) return '';
+        if (str.indexOf('W1:') === 0) return str;
+        try {
+          const b = new TextEncoder().encode(str);
+          const k = new TextEncoder().encode(SALT);
+          const out = new Uint8Array(b.length);
+          for (let i = 0; i < b.length; i += 1) out[i] = b[i] ^ ((k[i % k.length] + i * 11) & 0xFF);
+          let bin = '';
+          for (let i = 0; i < out.length; i += 1) bin += String.fromCharCode(out[i]);
+          return 'W1:' + btoa(bin);
+        } catch (e) { return str; }
+      }
+
+      function unseal(s) {
+        const str = String(s || '').trim();
+        if (!str) return '';
+        if (str.indexOf('W1:') !== 0) return str;
+        try {
+          const bin = atob(str.slice(3));
+          const raw = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i += 1) raw[i] = bin.charCodeAt(i);
+          const k = new TextEncoder().encode(SALT);
+          const out = new Uint8Array(raw.length);
+          for (let i = 0; i < raw.length; i += 1) out[i] = raw[i] ^ ((k[i % k.length] + i * 11) & 0xFF);
+          return new TextDecoder().decode(out);
+        } catch (e) { return ''; }
+      }
+
+      function esc(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      // URL 쿼리(?url=...&branch=...)로 전달된 연동 정보 자동 흡수 후 주소창 정리
+      (function absorbQueryParams() {
+        try {
+          const qs = new URLSearchParams(location.search);
+          const qUrl = (qs.get('url') || qs.get('api') || '').trim();
+          const qBr = (qs.get('branch') || '').trim();
+          if (qUrl || qBr) {
+            const cur = loadCfg();
+            saveCfg({
+              webhookUrl: qUrl || cur.webhookUrl,
+              branch: qBr || cur.branch || '동진주'
+            });
+            if (window.history && window.history.replaceState) {
+              window.history.replaceState({}, document.title, location.pathname);
+            }
+          }
+        } catch (e) {}
+      })();
+
+      function loadCfg() {
+        try {
+          const raw = localStorage.getItem(CFG_KEY);
+          if (!raw) return { webhookUrl: '', branch: '동진주' };
+          const p = JSON.parse(raw);
+          return {
+            webhookUrl: unseal(p.webhookUrl || ''),
+            branch: String(p.branch || '동진주').trim() || '동진주'
+          };
+        } catch (e) {
+          return { webhookUrl: '', branch: '동진주' };
+        }
+      }
+
+      function saveCfg(next) {
+        const prev = loadCfg();
+        const merged = {
+          webhookUrl: next.webhookUrl !== undefined ? String(next.webhookUrl || '').trim() : prev.webhookUrl,
+          branch: next.branch !== undefined ? (String(next.branch || '').trim() || '동진주') : prev.branch
+        };
+        try {
+          localStorage.setItem(CFG_KEY, JSON.stringify({
+            webhookUrl: seal(merged.webhookUrl),
+            branch: merged.branch
+          }));
+        } catch (e) {}
+        return merged;
+      }
+
+      function loadSession() {
+        try {
+          const raw = localStorage.getItem(SESS_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch (e) { return null; }
+      }
+
+      function saveSession(sess) {
+        try {
+          if (sess) localStorage.setItem(SESS_KEY, JSON.stringify(sess));
+          else localStorage.removeItem(SESS_KEY);
+        } catch (e) {}
+      }
+
+      function loadCachedDrivePayload() {
+        try {
+          const raw = localStorage.getItem(CACHE_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch (e) { return null; }
+      }
+
+      function saveCachedDrivePayload(data) {
+        try {
+          localStorage.setItem(CACHE_KEY, JSON.stringify(data));
+        } catch (e) {}
+      }
+
+      let drivePayload = loadCachedDrivePayload() || {};
+      let currentSession = loadSession();
+      let scopeMode = 'ALL';   // ALL | RIDER | STORE
+      let periodMode = 'DAY';  // DAY | WEEK | MONTH
+      let selectedEntity = '';
+      let lastAggResult = null;
+
+      function getEffectiveUsersList(payloadObj) {
+        const list = (payloadObj && Array.isArray(payloadObj.authUsers)) ? payloadObj.authUsers.slice() : [];
+        if (!list.some(function (u) { return u && u.id === 'admin'; })) {
+          list.unshift({
+            id: 'admin',
+            pw: '0000',
+            name: '관리자',
+            branch: loadCfg().branch || '동진주',
+            role: 'ADMIN',
+            status: 'APPROVED',
+            createdAt: 0
+          });
+        }
+        return list;
+      }
+
+      async function fetchDriveData(overrideCfg) {
+        const cfg = overrideCfg || loadCfg();
+        if (!cfg.webhookUrl) {
+          return { ok: false, error: '구글 드라이브 웹앱 URL이 설정되지 않았습니다.' };
+        }
+        try {
+          const sep = cfg.webhookUrl.indexOf('?') === -1 ? '?' : '&';
+          const fullUrl = cfg.webhookUrl + sep + 'action=load&branch=' + encodeURIComponent(cfg.branch) + '&t=' + Date.now();
+          const resp = await fetch(fullUrl, { method: 'GET', cache: 'no-store' });
+          if (!resp.ok) return { ok: false, error: 'HTTP ' + resp.status };
+          const json = await resp.json();
+          if (!json || json.ok === false) {
+            return { ok: false, error: (json && json.error) || '웹앱 응답 오류' };
+          }
+          if (json.payload && typeof json.payload === 'object') {
+            drivePayload = json.payload;
+            saveCachedDrivePayload(drivePayload);
+          }
+          return { ok: true, payload: drivePayload };
+        } catch (err) {
+          return { ok: false, error: err && err.message ? err.message : '네트워크 연결 실패' };
+        }
+      }
+
+      async function pushMergedUsersToDrive(updatedUsers) {
+        const cfg = loadCfg();
+        if (!cfg.webhookUrl) return { ok: false, error: '드라이브 URL 미설정' };
+        const latestRes = await fetchDriveData(cfg);
+        const baseData = (latestRes.ok && latestRes.payload) ? Object.assign({}, latestRes.payload) : Object.assign({}, drivePayload);
+        const mergedMap = {};
+        getEffectiveUsersList(baseData).forEach(function (u) { if (u && u.id) mergedMap[u.id] = u; });
+        updatedUsers.forEach(function (u) { if (u && u.id) mergedMap[u.id] = u; });
+        baseData.authUsers = Object.keys(mergedMap).map(function (k) { return mergedMap[k]; });
+        baseData.updatedAt = Date.now();
+
+        try {
+          const resp = await fetch(cfg.webhookUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'sync',
+              branch: cfg.branch,
+              sentAt: new Date().toISOString(),
+              data: baseData
+            })
+          });
+          if (!resp.ok) return { ok: false, error: 'HTTP ' + resp.status };
+          drivePayload = baseData;
+          saveCachedDrivePayload(drivePayload);
+          return { ok: true };
+        } catch (err) {
+          return { ok: false, error: err && err.message ? err.message : '저장 실패' };
+        }
+      }
+
+      // =====================================================================
+      // 로그인 / 회원가입 UI 이벤트
+      // =====================================================================
+      const authScreen = document.getElementById('authScreen');
+      const appWrap = document.getElementById('appWrap');
+      const authMsg = document.getElementById('authFeedbackMsg');
+      const driveAcc = document.getElementById('driveSetupAccordion');
+      const connUrlInp = document.getElementById('connUrlInp');
+      const connBranchInp = document.getElementById('connBranchInp');
+
+      (function initAuthUiDefaults() {
+        const cfg = loadCfg();
+        if (connBranchInp) connBranchInp.value = cfg.branch || '동진주';
+        if (!cfg.webhookUrl && driveAcc) {
+          driveAcc.style.display = 'block';
+        } else if (connUrlInp) {
+          connUrlInp.placeholder = '🔒 드라이브 URL 암호화 저장됨 (변경 시에만 입력)';
+        }
+      })();
+
+      document.getElementById('toggleDriveSetupBtn').addEventListener('click', function () {
+        driveAcc.style.display = driveAcc.style.display === 'none' ? 'block' : 'none';
+      });
+
+      document.getElementById('tabLoginBtn').addEventListener('click', function () {
+        this.classList.add('active');
+        document.getElementById('tabSignupBtn').classList.remove('active');
+        document.getElementById('loginFormPane').style.display = 'block';
+        document.getElementById('signupFormPane').style.display = 'none';
+        authMsg.textContent = '';
+      });
+
+      document.getElementById('tabSignupBtn').addEventListener('click', function () {
+        this.classList.add('active');
+        document.getElementById('tabLoginBtn').classList.remove('active');
+        document.getElementById('loginFormPane').style.display = 'none';
+        document.getElementById('signupFormPane').style.display = 'block';
+        authMsg.textContent = '';
+      });
+
+      document.getElementById('loginSubmitBtn').addEventListener('click', async function () {
+        const uid = (document.getElementById('loginIdInp').value || '').trim();
+        const upw = (document.getElementById('loginPwInp').value || '').trim();
+        const autoChk = Boolean(document.getElementById('autoLoginChk').checked);
+
+        const typedUrl = (connUrlInp.value || '').trim();
+        const typedBranch = (connBranchInp.value || '').trim() || '동진주';
+        const cfg = saveCfg({
+          webhookUrl: typedUrl || loadCfg().webhookUrl,
+          branch: typedBranch
+        });
+
+        if (!uid || !upw) {
+          authMsg.style.color = '#dc2626';
+          authMsg.textContent = '아이디와 비밀번호를 입력해 주세요.';
+          return;
+        }
+
+        authMsg.style.color = '#1d4ed8';
+        authMsg.textContent = cfg.webhookUrl ? '구글 드라이브 계정 및 실적 데이터 동기화 중...' : '로컬 기본 계정 확인 중...';
+
+        let syncNote = '';
+        if (cfg.webhookUrl) {
+          const res = await fetchDriveData(cfg);
+          if (!res.ok) {
+            syncNote = ' (드라이브 연결 경고: ' + res.error + ')';
+          }
+        }
+
+        const users = getEffectiveUsersList(drivePayload);
+        const found = users.find(function (u) { return u && u.id === uid && u.pw === upw; });
+        if (!found) {
+          authMsg.style.color = '#dc2626';
+          authMsg.textContent = '아이디 또는 비밀번호가 일치하지 않습니다.' + syncNote;
+          return;
+        }
+        if (found.status === 'PENDING') {
+          authMsg.style.color = '#d97706';
+          authMsg.textContent = '⏳ 관리자 승인 대기 중인 계정입니다. 승인 후 로그인해 주세요.';
+          return;
+        }
+        if (found.status !== 'APPROVED') {
+          authMsg.style.color = '#dc2626';
+          authMsg.textContent = '🚫 접근이 제한된 계정입니다.';
+          return;
+        }
+
+        currentSession = {
+          id: found.id,
+          name: found.name || found.id,
+          branch: found.branch || cfg.branch,
+          role: found.role || 'USER',
+          autoLogin: autoChk,
+          loggedAt: Date.now()
+        };
+        saveSession(currentSession);
+        enterDashboard(syncNote);
+      });
+
+      document.getElementById('signupSubmitBtn').addEventListener('click', async function () {
+        const uid = (document.getElementById('signIdInp').value || '').trim();
+        const upw = (document.getElementById('signPwInp').value || '').trim();
+        const uname = (document.getElementById('signNameInp').value || '').trim();
+        const ubranch = (document.getElementById('signBranchInp').value || '').trim() || '동진주';
+        const cfg = loadCfg();
+
+        if (!uid || upw.length < 4) {
+          authMsg.style.color = '#dc2626';
+          authMsg.textContent = '아이디와 4자 이상의 비밀번호를 입력해 주세요.';
+          return;
+        }
+        if (!cfg.webhookUrl) {
+          driveAcc.style.display = 'block';
+          authMsg.style.color = '#d97706';
+          authMsg.textContent = '가입 신청을 지사 드라이브로 전송하려면 먼저 아래 드라이브 웹앱 URL을 입력해 주세요.';
+          return;
+        }
+
+        authMsg.style.color = '#1d4ed8';
+        authMsg.textContent = '가입 신청을 구글 드라이브로 전송 중...';
+        await fetchDriveData(cfg);
+        const users = getEffectiveUsersList(drivePayload);
+        if (users.some(function (u) { return u && u.id === uid; })) {
+          authMsg.style.color = '#dc2626';
+          authMsg.textContent = '이미 등록된 아이디입니다.';
+          return;
+        }
+        users.push({
+          id: uid,
+          pw: upw,
+          name: uname || uid,
+          branch: ubranch,
+          role: 'USER',
+          status: 'PENDING',
+          createdAt: Date.now(),
+          updatedAt: Date.now()
+        });
+        const saveRes = await pushMergedUsersToDrive(users);
+        if (saveRes.ok) {
+          authMsg.style.color = '#059669';
+          authMsg.textContent = '✅ 가입 신청 완료! 관리자 승인 후 로그인할 수 있습니다.';
+        } else {
+          authMsg.style.color = '#dc2626';
+          authMsg.textContent = '가입 신청 전송 실패: ' + saveRes.error;
+        }
+      });
+
+      function enterDashboard(syncNote) {
+        authScreen.style.display = 'none';
+        appWrap.classList.add('open');
+        const cfg = loadCfg();
+        document.getElementById('hdrBranchPill').textContent = (drivePayload.branchName || cfg.branch || '동진주');
+        document.getElementById('hdrUserBadge').textContent =
+          (currentSession.role === 'ADMIN' ? '👑 ' : '👤 ') + currentSession.name;
+        document.getElementById('setBranchInp').value = cfg.branch || '동진주';
+        document.getElementById('adminUserManageCard').style.display = currentSession.role === 'ADMIN' ? 'block' : 'none';
+
+        const updStr = drivePayload.updatedAt
+          ? new Date(drivePayload.updatedAt).toLocaleString()
+          : '저장된 캐시 없음';
+        document.getElementById('hdrSyncMeta').textContent =
+          (cfg.webhookUrl ? ('드라이브 연동됨 · PC 최종저장: ' + updStr) : '⚠️ 드라이브 URL 미설정 (설정 탭에서 연결)') + (syncNote || '');
+
+        renderAllDashboardTabs();
+      }
+
+      document.getElementById('btnLogout').addEventListener('click', function () {
+        saveSession(null);
+        currentSession = null;
+        appWrap.classList.remove('open');
+        authScreen.style.display = 'flex';
+        authMsg.textContent = '';
+      });
+
+      document.getElementById('btnRefreshNow').addEventListener('click', async function () {
+        const meta = document.getElementById('hdrSyncMeta');
+        meta.textContent = '🔄 구글 드라이브에서 최신 데이터 불러오는 중...';
+        const res = await fetchDriveData();
+        if (res.ok) {
+          const updStr = drivePayload.updatedAt ? new Date(drivePayload.updatedAt).toLocaleString() : new Date().toLocaleTimeString();
+          meta.textContent = '✅ 최신 동기화 완료 · PC 최종저장: ' + updStr;
+          renderAllDashboardTabs();
+        } else {
+          meta.textContent = '⚠️ 동기화 실패: ' + res.error;
+        }
+      });
+
+      function copyMagicAccessLink() {
+        const cfg = loadCfg();
+        const base = location.origin + location.pathname;
+        const link = cfg.webhookUrl
+          ? (base + '?url=' + encodeURIComponent(cfg.webhookUrl) + '&branch=' + encodeURIComponent(cfg.branch))
+          : base;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(link).then(function () {
+            alert('스마트폰/외부 PC 원클릭 접속 링크가 복사되었습니다!\n카톡 나에게 보내기로 저장해 두시면 링크 클릭 후 아이디/비밀번호만으로 바로 접속됩니다.');
+          }).catch(function () {
+            window.prompt('아래 링크를 복사해 사용하세요:', link);
+          });
+        } else {
+          window.prompt('아래 링크를 복사해 사용하세요:', link);
+        }
+      }
+      document.getElementById('btnCopyMagicLink').addEventListener('click', copyMagicAccessLink);
+      document.getElementById('btnCopyMagicLink2').addEventListener('click', copyMagicAccessLink);
+
+      document.getElementById('btnSaveDriveSettings').addEventListener('click', async function () {
+        const u = (document.getElementById('setUrlInp').value || '').trim();
+        const b = (document.getElementById('setBranchInp').value || '').trim() || '동진주';
+        const cfg = saveCfg({ webhookUrl: u || loadCfg().webhookUrl, branch: b });
+        document.getElementById('setUrlInp').value = '';
+        const st = document.getElementById('setStatusLine');
+        st.textContent = '저장 중 및 데이터 동기화 중...';
+        const res = await fetchDriveData(cfg);
+        if (res.ok) {
+          st.style.color = '#059669';
+          st.textContent = '✅ 설정 저장 및 드라이브 동기화 완료!';
+          enterDashboard('');
+        } else {
+          st.style.color = '#dc2626';
+          st.textContent = '⚠️ 설정은 저장되었으나 데이터 조회 실패: ' + res.error;
+        }
+      });
+
+      // 탭 전환
+      document.querySelectorAll('.nav-btn[data-nav]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const target = btn.getAttribute('data-nav');
+          document.querySelectorAll('.nav-btn').forEach(function (b) { b.classList.toggle('active', b === btn); });
+          document.querySelectorAll('.tab-pane').forEach(function (p) { p.classList.toggle('active', p.id === 'pane-' + target); });
+        });
+      });
+
+      // =====================================================================
+      // 일·주·월 실적 집계 & SVG 차트 렌더링
+      // =====================================================================
+      function getIsoWeekKey(bizDateStr) {
+        const parts = String(bizDateStr || '').split('-');
+        if (parts.length !== 3) return bizDateStr;
+        const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        const day = dt.getDay() || 7;
+        dt.setDate(dt.getDate() + 4 - day);
+        const yearStart = new Date(dt.getFullYear(), 0, 1);
+        const weekNo = Math.ceil((((dt - yearStart) / 86400000) + 1) / 7);
+        return dt.getFullYear() + '-W' + String(weekNo).padStart(2, '0');
+      }
+
+      function mergeTimeIntervals(intervals) {
+        if (!Array.isArray(intervals) || !intervals.length) return [];
+        const valid = intervals
+          .filter(function (iv) { return Array.isArray(iv) && Number.isFinite(iv[0]) && Number.isFinite(iv[1]) && iv[1] > iv[0]; })
+          .sort(function (a, b) { return a[0] - b[0]; });
+        if (!valid.length) return [];
+        const merged = [[valid[0][0], valid[0][1]]];
+        for (let i = 1; i < valid.length; i += 1) {
+          const cur = valid[i];
+          const last = merged[merged.length - 1];
+          if (cur[0] <= last[1] + 60000) {
+            if (cur[1] > last[1]) last[1] = cur[1];
+          } else {
+            merged.push([cur[0], cur[1]]);
+          }
+        }
+        return merged;
+      }
+
+      function calcMergedActiveMinutes(intervals) {
+        const merged = mergeTimeIntervals(intervals);
+        let totalMs = 0;
+        for (let i = 0; i < merged.length; i += 1) totalMs += Math.max(0, merged[i][1] - merged[i][0]);
+        return Math.round((totalMs / 60000) * 10) / 10;
+      }
+
+      function aggregateAnalytics() {
+        const ledger = (drivePayload && drivePayload.analyticsLedger) || { days: {} };
+        const daysObj = ledger.days || {};
+        const dayKeys = Object.keys(daysObj).sort();
+        const bucketMap = {};
+        const entityTotals = {};
+
+        dayKeys.forEach(function (dk) {
+          const dObj = daysObj[dk];
+          if (!dObj) return;
+          const pKey = periodMode === 'WEEK' ? getIsoWeekKey(dk) : (periodMode === 'MONTH' ? dk.slice(0, 7) : dk);
+          if (!bucketMap[pKey]) {
+            bucketMap[pKey] = {
+              key: pKey,
+              label: periodMode === 'DAY' ? dk.slice(5) : (periodMode === 'WEEK' ? pKey.slice(5) : pKey.slice(2)),
+              count: 0, shCount: 0, vroongCount: 0,
+              grossFare: 0, riderFee: 0, netProfit: 0, orderAmountSum: 0,
+              totalKm: 0, spanMin: 0, activeMin: 0, qtaSumMin: 0, qtaCount: 0
+            };
+          }
+          const b = bucketMap[pKey];
+
+          if (scopeMode === 'STORE') {
+            const stores = dObj.stores || {};
+            Object.keys(stores).forEach(function (sk) {
+              const sr = stores[sk];
+              if (!sr) return;
+              if (!entityTotals[sk]) {
+                entityTotals[sk] = { name: sk, count: 0, shCount: 0, vroongCount: 0, grossFare: 0, orderAmountSum: 0, totalKm: 0, qtaSumMin: 0, qtaCount: 0 };
+              }
+              const et = entityTotals[sk];
+              et.count += (sr.count || 0); et.shCount += (sr.shCount || 0); et.vroongCount += (sr.vroongCount || 0);
+              et.grossFare += (sr.grossFare || 0); et.orderAmountSum += (sr.orderAmountSum || 0);
+              et.totalKm += (sr.totalKm || 0); et.qtaSumMin += (sr.qtaSumMin || 0); et.qtaCount += (sr.qtaCount || 0);
+
+              if (selectedEntity && sk !== selectedEntity) return;
+              b.count += (sr.count || 0); b.shCount += (sr.shCount || 0); b.vroongCount += (sr.vroongCount || 0);
+              b.grossFare += (sr.grossFare || 0); b.orderAmountSum += (sr.orderAmountSum || 0);
+              b.totalKm += (sr.totalKm || 0); b.qtaSumMin += (sr.qtaSumMin || 0); b.qtaCount += (sr.qtaCount || 0);
+            });
+          } else {
+            const riders = dObj.riders || {};
+            Object.keys(riders).forEach(function (rk) {
+              const rr = riders[rk];
+              if (!rr) return;
+              const activeM = calcMergedActiveMinutes(rr.intervals || []);
+              const spanM = (rr.firstMs && rr.lastMs && rr.lastMs > rr.firstMs && rr.firstMs < Infinity)
+                ? Math.max(activeM, Math.round(((rr.lastMs - rr.firstMs) / 60000) * 10) / 10)
+                : activeM;
+
+              if (!entityTotals[rk]) {
+                entityTotals[rk] = { name: rk, isManager: Boolean(rr.isManager), count: 0, shCount: 0, vroongCount: 0, grossFare: 0, riderFee: 0, netProfit: 0, totalKm: 0, spanMin: 0, activeMin: 0 };
+              }
+              const et = entityTotals[rk];
+              et.count += (rr.count || 0); et.shCount += (rr.shCount || 0); et.vroongCount += (rr.vroongCount || 0);
+              et.grossFare += (rr.grossFare || 0); et.riderFee += (rr.riderFee || 0); et.netProfit += (rr.netProfit || 0);
+              et.totalKm += (rr.totalKm || 0); et.spanMin += spanM; et.activeMin += activeM;
+
+              if (scopeMode === 'RIDER' && selectedEntity && rk !== selectedEntity) return;
+              b.count += (rr.count || 0); b.shCount += (rr.shCount || 0); b.vroongCount += (rr.vroongCount || 0);
+              b.grossFare += (rr.grossFare || 0); b.riderFee += (rr.riderFee || 0); b.netProfit += (rr.netProfit || 0);
+              b.totalKm += (rr.totalKm || 0); b.spanMin += spanM; b.activeMin += activeM;
+            });
+          }
+        });
+
+        const maxPts = periodMode === 'DAY' ? 14 : 12;
+        const series = Object.keys(bucketMap).sort().slice(-maxPts).map(function (k) {
+          const b = bucketMap[k];
+          const workHourly = b.spanMin > 0 ? Math.round(b.netProfit / (b.spanMin / 60)) : 0;
+          const activeHourly = b.activeMin > 0 ? Math.round(b.netProfit / (b.activeMin / 60)) : 0;
+          const utilPct = b.spanMin > 0 ? Math.min(100, Math.round((b.activeMin / b.spanMin) * 100)) : 0;
+          const avgFare = b.count > 0 ? Math.round(b.grossFare / b.count) : 0;
+          const avgQta = b.qtaCount > 0 ? Math.round((b.qtaSumMin / b.qtaCount) * 10) / 10 : 0;
+          return Object.assign({}, b, { workHourly: workHourly, activeHourly: activeHourly, utilPct: utilPct, avgFare: avgFare, avgQta: avgQta });
+        });
+
+        const entities = Object.keys(entityTotals).map(function (k) {
+          const e = entityTotals[k];
+          if (scopeMode === 'STORE') {
+            e.avgFare = e.count > 0 ? Math.round(e.grossFare / e.count) : 0;
+            e.avgDist = e.count > 0 ? Math.round((e.totalKm / e.count) * 10) / 10 : 0;
+            e.avgQta = e.qtaCount > 0 ? Math.round((e.qtaSumMin / e.qtaCount) * 10) / 10 : 0;
+          } else {
+            e.workHourly = e.spanMin > 0 ? Math.round(e.netProfit / (e.spanMin / 60)) : 0;
+            e.activeHourly = e.activeMin > 0 ? Math.round(e.netProfit / (e.activeMin / 60)) : 0;
+            e.utilPct = e.spanMin > 0 ? Math.min(100, Math.round((e.activeMin / e.spanMin) * 100)) : 0;
+            e.wonPerKm = e.totalKm > 0.3 ? Math.round(e.netProfit / e.totalKm) : 0;
+          }
+          return e;
+        }).sort(function (a, b) {
+          return (b.netProfit || b.grossFare || 0) - (a.netProfit || a.grossFare || 0);
+        });
+
+        return { dayKeys: dayKeys, daysObj: daysObj, series: series, entities: entities };
+      }
+
+      function buildBarLineSvg(series, barField, lineField, barColor, lineColor) {
+        if (!series.length) return '<div class="empty-box">저장된 실적 데이터가 없습니다. 사무실 PC에서 데이터를 동기화해 주세요.</div>';
+        const W = 520, H = 190, padL = 46, padR = 36, padT = 18, padB = 26;
+        const plotW = W - padL - padR, plotH = H - padT - padB;
+        const maxBar = Math.max(1, Math.max.apply(null, series.map(function (s) { return Number(s[barField] || 0); })));
+        const maxLine = Math.max(1, Math.max.apply(null, series.map(function (s) { return Number(s[lineField] || 0); })));
+        const n = series.length, stepX = plotW / Math.max(1, n);
+        const barW = Math.max(10, Math.min(30, stepX * 0.54));
+
+        const parts = [
+          '<svg class="chart-svg" viewBox="0 0 ' + W + ' ' + H + '">',
+          '<line x1="' + padL + '" y1="' + (padT + plotH) + '" x2="' + (W - padR) + '" y2="' + (padT + plotH) + '" stroke="#cbd5e1" />',
+          '<line x1="' + padL + '" y1="' + (padT + plotH * 0.5) + '" x2="' + (W - padR) + '" y2="' + (padT + plotH * 0.5) + '" stroke="#e2e8f0" stroke-dasharray="3,2" />',
+          '<text x="' + (padL - 5) + '" y="' + (padT + 4) + '" fill="#475569" font-size="10" text-anchor="end">' + Math.round(maxBar / 10000).toLocaleString() + '만</text>',
+          '<text x="' + (W - padR + 5) + '" y="' + (padT + 4) + '" fill="' + lineColor + '" font-size="10" text-anchor="start">' + maxLine + '건</text>'
+        ];
+        const pts = [];
+        series.forEach(function (s, idx) {
+          const cx = padL + stepX * (idx + 0.5);
+          const bv = Number(s[barField] || 0), lv = Number(s[lineField] || 0);
+          const bh = Math.max(3, (bv / maxBar) * plotH);
+          const by = padT + plotH - bh;
+          const ly = padT + plotH - (lv / maxLine) * plotH;
+          pts.push(cx.toFixed(1) + ',' + ly.toFixed(1));
+          parts.push('<g><title>' + esc(s.key + ': ' + bv.toLocaleString() + '원 / ' + lv + '건') + '</title>');
+          parts.push('<rect x="' + (cx - barW / 2).toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="3" fill="' + barColor + '" opacity="0.85" />');
+          parts.push('<text x="' + cx.toFixed(1) + '" y="' + (H - 7) + '" fill="#334155" font-size="10" font-weight="700" text-anchor="middle">' + esc(s.label) + '</text></g>');
+        });
+        if (pts.length >= 2) parts.push('<polyline fill="none" stroke="' + lineColor + '" stroke-width="2.4" points="' + pts.join(' ') + '" />');
+        series.forEach(function (s, idx) {
+          const cx = padL + stepX * (idx + 0.5);
+          const lv = Number(s[lineField] || 0);
+          const ly = padT + plotH - (lv / maxLine) * plotH;
+          parts.push('<circle cx="' + cx.toFixed(1) + '" cy="' + ly.toFixed(1) + '" r="3.6" fill="#ffffff" stroke="' + lineColor + '" stroke-width="2.2"><title>' + esc(s.key + ': ' + lv + '건') + '</title></circle>');
+        });
+        parts.push('</svg>');
+        return parts.join('');
+      }
+
+      function buildDualLineSvg(series, f1, f2, c1, c2, u1, u2) {
+        if (!series.length) return '<div class="empty-box">효율 추이 데이터가 없습니다.</div>';
+        const W = 520, H = 190, padL = 46, padR = 36, padT = 18, padB = 26;
+        const plotW = W - padL - padR, plotH = H - padT - padB;
+        const max1 = Math.max(1, Math.max.apply(null, series.map(function (s) { return Number(s[f1] || 0); })));
+        const max2 = u2 === '%' ? 100 : Math.max(1, Math.max.apply(null, series.map(function (s) { return Number(s[f2] || 0); })));
+        const n = series.length, stepX = plotW / Math.max(1, n);
+
+        const parts = [
+          '<svg class="chart-svg" viewBox="0 0 ' + W + ' ' + H + '">',
+          '<line x1="' + padL + '" y1="' + (padT + plotH) + '" x2="' + (W - padR) + '" y2="' + (padT + plotH) + '" stroke="#cbd5e1" />',
+          '<line x1="' + padL + '" y1="' + (padT + plotH * 0.5) + '" x2="' + (W - padR) + '" y2="' + (padT + plotH * 0.5) + '" stroke="#e2e8f0" stroke-dasharray="3,2" />',
+          '<text x="' + (padL - 5) + '" y="' + (padT + 4) + '" fill="' + c1 + '" font-size="10" text-anchor="end">' + (u1 === '천/h' ? (Math.round(max1 / 1000) + '천') : (Math.round(max1) + u1)) + '</text>',
+          '<text x="' + (W - padR + 5) + '" y="' + (padT + 4) + '" fill="' + c2 + '" font-size="10" text-anchor="start">' + (u2 === '천/h' ? (Math.round(max2 / 1000) + '천') : (Math.round(max2) + u2)) + '</text>'
+        ];
+        const p1 = [], p2 = [];
+        series.forEach(function (s, idx) {
+          const cx = padL + stepX * (idx + 0.5);
+          const v1 = Number(s[f1] || 0), v2 = Number(s[f2] || 0);
+          p1.push(cx.toFixed(1) + ',' + (padT + plotH - (v1 / max1) * plotH).toFixed(1));
+          p2.push(cx.toFixed(1) + ',' + (padT + plotH - (v2 / max2) * plotH).toFixed(1));
+          parts.push('<text x="' + cx.toFixed(1) + '" y="' + (H - 7) + '" fill="#334155" font-size="10" font-weight="700" text-anchor="middle">' + esc(s.label) + '</text>');
+        });
+        if (p1.length >= 2) parts.push('<polyline fill="none" stroke="' + c1 + '" stroke-width="2.4" points="' + p1.join(' ') + '" />');
+        if (p2.length >= 2) parts.push('<polyline fill="none" stroke="' + c2 + '" stroke-width="2.1" stroke-dasharray="4,2" points="' + p2.join(' ') + '" />');
+        series.forEach(function (s, idx) {
+          const cx = padL + stepX * (idx + 0.5);
+          const v1 = Number(s[f1] || 0), v2 = Number(s[f2] || 0);
+          parts.push('<circle cx="' + cx.toFixed(1) + '" cy="' + (padT + plotH - (v1 / max1) * plotH).toFixed(1) + '" r="3.4" fill="' + c1 + '"><title>' + esc(s.key + ': ' + v1.toLocaleString() + u1) + '</title></circle>');
+          parts.push('<circle cx="' + cx.toFixed(1) + '" cy="' + (padT + plotH - (v2 / max2) * plotH).toFixed(1) + '" r="3.2" fill="' + c2 + '"><title>' + esc(s.key + ': ' + v2.toLocaleString() + u2) + '</title></circle>');
+        });
+        parts.push('</svg>');
+        return parts.join('');
+      }
+
+      function renderAnalyticsTab() {
+        const agg = aggregateAnalytics();
+        lastAggResult = agg;
+        const series = agg.series;
+        const entities = agg.entities;
+
+        // 저장된 영업일 칩
+        const chipsEl = document.getElementById('savedDaysChips');
+        chipsEl.innerHTML = agg.dayKeys.length
+          ? agg.dayKeys.slice(-20).reverse().map(function (dk) {
+              const cnt = Object.keys((agg.daysObj[dk] && agg.daysObj[dk].seenIds) || {}).length;
+              return '<span class="date-chip">' + esc(dk) + ' (' + cnt + '건)</span>';
+            }).join('')
+          : '<span style="color:#64748b;font-size:12px;">아직 동기화된 영업일 데이터가 없습니다.</span>';
+
+        // 대상 선택 드롭다운
+        const entRow = document.getElementById('entityFilterRow');
+        const entSel = document.getElementById('entitySelect');
+        if (scopeMode === 'ALL') {
+          entRow.style.display = 'none';
+        } else {
+          entRow.style.display = 'flex';
+          entSel.innerHTML = ['<option value="">' + (scopeMode === 'RIDER' ? '전체 기사 합계' : '전체 가게 합계') + '</option>']
+            .concat(entities.map(function (e) {
+              return '<option value="' + esc(e.name) + '"' + (e.name === selectedEntity ? ' selected' : '') + '>' + esc(e.name) + ' (' + e.count + '건)</option>';
+            })).join('');
+        }
+
+        const tot = series.reduce(function (a, s) {
+          a.count += s.count; a.shCount += s.shCount; a.vroongCount += s.vroongCount;
+          a.grossFare += s.grossFare; a.riderFee += s.riderFee; a.netProfit += s.netProfit;
+          a.orderAmountSum += s.orderAmountSum; a.totalKm += s.totalKm;
+          a.spanMin += s.spanMin; a.activeMin += s.activeMin;
+          a.qtaSumMin += s.qtaSumMin; a.qtaCount += s.qtaCount;
+          return a;
+        }, { count: 0, shCount: 0, vroongCount: 0, grossFare: 0, riderFee: 0, netProfit: 0, orderAmountSum: 0, totalKm: 0, spanMin: 0, activeMin: 0, qtaSumMin: 0, qtaCount: 0 });
+
+        const kpiEl = document.getElementById('kpiGrid');
+        if (scopeMode === 'STORE') {
+          const avgFare = tot.count > 0 ? Math.round(tot.grossFare / tot.count) : 0;
+          const avgDist = tot.count > 0 ? (tot.totalKm / tot.count).toFixed(1) : '0.0';
+          const avgQta = tot.qtaCount > 0 ? (tot.qtaSumMin / tot.qtaCount).toFixed(1) : '-';
+          kpiEl.innerHTML =
+            '<div class="kpi-box"><div class="kpi-lbl">완료 콜 수 (슈히/부릉)</div><div class="kpi-val">' + tot.count.toLocaleString() + '건</div><div class="kpi-sub">슈히 ' + tot.shCount + ' · 부릉 ' + tot.vroongCount + '</div></div>' +
+            '<div class="kpi-box"><div class="kpi-lbl">총 배송비 (건당 평균)</div><div class="kpi-val">' + tot.grossFare.toLocaleString() + '원</div><div class="kpi-sub">건당 ' + avgFare.toLocaleString() + '원</div></div>' +
+            '<div class="kpi-box"><div class="kpi-lbl">총 주문 물건값 / 평균거리</div><div class="kpi-val">' + Math.round(tot.orderAmountSum / 10000).toLocaleString() + '만원</div><div class="kpi-sub">평균 ' + avgDist + 'km (총 ' + tot.totalKm.toFixed(1) + 'km)</div></div>' +
+            '<div class="kpi-box"><div class="kpi-lbl">평균 조리대기 (QTA)</div><div class="kpi-val">' + avgQta + '분</div><div class="kpi-sub">배차→픽업 표본 ' + tot.qtaCount + '건</div></div>';
+
+          document.getElementById('c1Title').textContent = '🏪 가게 배송비(막대) & 콜 수(선) 추이';
+          document.getElementById('c1Body').innerHTML = buildBarLineSvg(series, 'grossFare', 'count', '#0284c7', '#f97316');
+          document.getElementById('c2Title').textContent = '⏱️ 건당 배송비(파랑) & 조리대기 QTA(빨강) 추이';
+          document.getElementById('c2Body').innerHTML = buildDualLineSvg(series, 'avgFare', 'avgQta', '#2563eb', '#dc2626', '원', '분');
+
+          document.getElementById('rankTableTitle').textContent = '🏆 가게별 누적 실적 순위 (클릭 시 해당 가게 추이 보기)';
+          document.getElementById('rankTableWrap').innerHTML = !entities.length
+            ? '<div class="empty-box">가게별 실적 데이터가 없습니다.</div>'
+            : '<table><thead><tr><th>순위</th><th>상점명</th><th>완료건수</th><th>슈히/부릉</th><th>총 배송비</th><th>건당단가</th><th>평균거리</th><th>평균QTA</th></tr></thead><tbody>' +
+              entities.map(function (e, i) {
+                return '<tr class="clickable-row' + (selectedEntity === e.name ? ' is-selected-row' : '') + '" data-ent="' + esc(e.name) + '">' +
+                  '<td>' + (i + 1) + '</td><td><strong>' + esc(e.name) + '</strong></td><td>' + e.count + '건</td>' +
+                  '<td>' + e.shCount + ' / ' + e.vroongCount + '</td><td style="color:#0369a1;font-weight:800;">' + e.grossFare.toLocaleString() + '원</td>' +
+                  '<td>' + e.avgFare.toLocaleString() + '원</td><td>' + e.avgDist + 'km</td><td>' + (e.avgQta > 0 ? (e.avgQta + '분') : '-') + '</td></tr>';
+              }).join('') + '</tbody></table>';
+        } else {
+          const workH = tot.spanMin > 0 ? (tot.spanMin / 60) : 0;
+          const actH = tot.activeMin > 0 ? (tot.activeMin / 60) : 0;
+          const workHourly = workH > 0 ? Math.round(tot.netProfit / workH) : 0;
+          const actHourly = actH > 0 ? Math.round(tot.netProfit / actH) : 0;
+          const utilPct = tot.spanMin > 0 ? Math.min(100, Math.round((tot.activeMin / tot.spanMin) * 100)) : 0;
+          const wonPerKm = tot.totalKm > 0.3 ? Math.round(tot.netProfit / tot.totalKm) : 0;
+
+          kpiEl.innerHTML =
+            '<div class="kpi-box"><div class="kpi-lbl">총 순수익 (배송비-수수료)</div><div class="kpi-val" style="color:#047857;">' + tot.netProfit.toLocaleString() + '원</div><div class="kpi-sub">배송비 ' + tot.grossFare.toLocaleString() + ' · 수수료 -' + tot.riderFee.toLocaleString() + '</div></div>' +
+            '<div class="kpi-box"><div class="kpi-lbl">완료 콜 수 / 총 이동거리</div><div class="kpi-val">' + tot.count.toLocaleString() + '건 · ' + tot.totalKm.toFixed(1) + 'km</div><div class="kpi-sub">슈히 ' + tot.shCount + ' · 부릉 ' + tot.vroongCount + '</div></div>' +
+            '<div class="kpi-box"><div class="kpi-lbl">실수행 시급 / 근무 시급</div><div class="kpi-val" style="color:#1d4ed8;">' + Math.round(actHourly / 1000) + '천 / ' + Math.round(workHourly / 1000) + '천/h</div><div class="kpi-sub">실수행 ' + Math.round(tot.activeMin) + '분 / 근무 ' + Math.round(tot.spanMin) + '분</div></div>' +
+            '<div class="kpi-box"><div class="kpi-lbl">가동률 / km당 순수익</div><div class="kpi-val">' + utilPct + '% · ' + wonPerKm.toLocaleString() + '원/km</div><div class="kpi-sub">건당 순수익 ' + (tot.count > 0 ? Math.round(tot.netProfit / tot.count).toLocaleString() : '0') + '원</div></div>';
+
+          document.getElementById('c1Title').textContent = (selectedEntity ? ('🏍️ [' + selectedEntity + '] ') : '🏢 ') + '순수익(막대) & 콜 수(선) 추이';
+          document.getElementById('c1Body').innerHTML = buildBarLineSvg(series, 'netProfit', 'count', '#10b981', '#1d4ed8');
+          document.getElementById('c2Title').textContent = '⏱️ 실수행 시급(파랑) & 가동률%(초록) 추이';
+          document.getElementById('c2Body').innerHTML = buildDualLineSvg(series, 'activeHourly', 'utilPct', '#2563eb', '#059669', '천/h', '%');
+
+          document.getElementById('rankTableTitle').textContent = '🏆 기사별 누적 실적 순위 (행 클릭 시 개인 추이 그래프 보기)';
+          document.getElementById('rankTableWrap').innerHTML = !entities.length
+            ? '<div class="empty-box">기사별 실적 데이터가 없습니다.</div>'
+            : '<table><thead><tr><th>순위</th><th>기사명</th><th>건수</th><th>순수익</th><th>수수료</th><th>거리</th><th>실수행/근무</th><th>가동률</th><th>실수행시급</th><th>원/km</th></tr></thead><tbody>' +
+              entities.map(function (e, i) {
+                return '<tr class="clickable-row' + (scopeMode === 'RIDER' && selectedEntity === e.name ? ' is-selected-row' : '') + '" data-ent="' + esc(e.name) + '">' +
+                  '<td>' + (i + 1) + '</td><td><strong>' + (e.isManager ? '👑 ' : '') + esc(e.name) + '</strong></td><td>' + e.count + '건</td>' +
+                  '<td style="color:#047857;font-weight:800;">' + e.netProfit.toLocaleString() + '원</td><td>-' + e.riderFee.toLocaleString() + '원</td>' +
+                  '<td>' + e.totalKm.toFixed(1) + 'km</td><td>' + Math.round(e.activeMin) + '/' + Math.round(e.spanMin) + '분</td>' +
+                  '<td>' + e.utilPct + '%</td><td style="color:#1d4ed8;font-weight:800;">' + Math.round(e.activeHourly / 1000) + '천/h</td>' +
+                  '<td>' + e.wonPerKm.toLocaleString() + '원</td></tr>';
+              }).join('') + '</tbody></table>';
+        }
+
+        document.querySelectorAll('#rankTableWrap tr.clickable-row[data-ent]').forEach(function (tr) {
+          tr.addEventListener('click', function () {
+            const nm = tr.getAttribute('data-ent') || '';
+            if (scopeMode === 'ALL') scopeMode = 'RIDER';
+            selectedEntity = (selectedEntity === nm) ? '' : nm;
+            syncAnalyticsFilterButtons();
+            renderAnalyticsTab();
+          });
+        });
+      }
+
+      function syncAnalyticsFilterButtons() {
+        document.querySelectorAll('.seg-btn[data-scope]').forEach(function (b) {
+          b.classList.toggle('active', b.getAttribute('data-scope') === scopeMode);
+        });
+        document.querySelectorAll('.seg-btn[data-period]').forEach(function (b) {
+          b.classList.toggle('active', b.getAttribute('data-period') === periodMode);
+        });
+      }
+
+      document.querySelectorAll('.seg-btn[data-scope]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const next = btn.getAttribute('data-scope') || 'ALL';
+          if (next !== scopeMode) {
+            scopeMode = next;
+            selectedEntity = '';
+          }
+          syncAnalyticsFilterButtons();
+          renderAnalyticsTab();
+        });
+      });
+
+      document.querySelectorAll('.seg-btn[data-period]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          periodMode = btn.getAttribute('data-period') || 'DAY';
+          syncAnalyticsFilterButtons();
+          renderAnalyticsTab();
+        });
+      });
+
+      document.getElementById('entitySelect').addEventListener('change', function () {
+        selectedEntity = this.value || '';
+        renderAnalyticsTab();
+      });
+
+      document.getElementById('btnResetEntity').addEventListener('click', function () {
+        selectedEntity = '';
+        renderAnalyticsTab();
+      });
+
+      document.getElementById('btnExportCsv').addEventListener('click', function () {
+        if (!lastAggResult || !lastAggResult.series.length) return;
+        const rows = [];
+        if (scopeMode === 'STORE') {
+          rows.push(['기간', '완료건수', '슈퍼히어로', '부릉', '총배송비', '건당배송비', '총물건값', '총거리(km)', '평균QTA(분)']);
+          lastAggResult.series.forEach(function (s) {
+            rows.push([s.key, s.count, s.shCount, s.vroongCount, s.grossFare, s.avgFare, s.orderAmountSum, s.totalKm.toFixed(1), s.avgQta]);
+          });
+        } else {
+          rows.push(['기간', '완료건수', '슈퍼히어로', '부릉', '총배송비', '기사수수료', '기사순수익', '총거리(km)', '총근무(분)', '실수행(분)', '가동률(%)', '근무시급', '실수행시급']);
+          lastAggResult.series.forEach(function (s) {
+            rows.push([s.key, s.count, s.shCount, s.vroongCount, s.grossFare, s.riderFee, s.netProfit, s.totalKm.toFixed(1), Math.round(s.spanMin), Math.round(s.activeMin), s.utilPct, s.workHourly, s.activeHourly]);
+          });
+        }
+        const csvStr = '\uFEFF' + rows.map(function (r) { return r.join(','); }).join('\n');
+        const blob = new Blob([csvStr], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'superhero_web_' + scopeMode.toLowerCase() + '_' + periodMode.toLowerCase() + '.csv';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 300);
+      });
+
+      // =====================================================================
+      // TAB 2: 실시간 관제 현황 스냅샷 렌더링
+      // =====================================================================
+      function renderLiveTab() {
+        const snap = (drivePayload && drivePayload.liveSummary) || null;
+        const clockEl = document.getElementById('liveSnapClock');
+        const kpiEl = document.getElementById('liveKpiGrid');
+        const ridersEl = document.getElementById('liveRidersList');
+        const alertsEl = document.getElementById('liveAlertsList');
+
+        if (!snap) {
+          clockEl.textContent = 'PC 스냅샷 대기';
+          kpiEl.innerHTML = '';
+          ridersEl.innerHTML = '<div class="empty-box">사무실 PC 확장 프로그램이 구글 드라이브에 동기화하면 실시간 배차·기사·경보 현황이 여기에 표시됩니다.</div>';
+          alertsEl.innerHTML = '';
+          return;
+        }
+
+        clockEl.textContent = '기준 시각: ' + (snap.updatedAt ? new Date(snap.updatedAt).toLocaleString() : '-');
+        const c = snap.counts || { rcv: 0, req: 0, dsp: 0, pkp: 0, ourActive: 0, doneToday: 0 };
+        const rs = snap.riderSummary || { working: 0, idle: 0, problem: 0 };
+        const vr = snap.vroong || {};
+
+        kpiEl.innerHTML =
+          '<div class="kpi-box"><div class="kpi-lbl">진행 중 콜 (우리🪶)</div><div class="kpi-val">' + (c.ourActive || 0) + '건</div><div class="kpi-sub">접수 ' + c.rcv + ' · 요청 ' + c.req + ' · 배차 ' + c.dsp + ' · 픽업 ' + c.pkp + '</div></div>' +
+          '<div class="kpi-box"><div class="kpi-lbl">금일 누적 완료</div><div class="kpi-val" style="color:#047857;">' + (c.doneToday || 0) + '건</div><div class="kpi-sub">관할: ' + esc(snap.cityLabel || '-') + '</div></div>' +
+          '<div class="kpi-box"><div class="kpi-lbl">활동 기사 현황</div><div class="kpi-val">' + rs.working + '명 수행 / ' + rs.idle + '명 대기</div><div class="kpi-sub">지연·문제 ' + rs.problem + '명</div></div>' +
+          '<div class="kpi-box"><div class="kpi-lbl">부릉 매니저 연동</div><div class="kpi-val">' + (vr.connected ? '🟢 연결됨' : '⚪ 미연결') + '</div><div class="kpi-sub">진행 ' + (vr.activeOrders || 0) + '건 · 근무 ' + (vr.ridersCount || 0) + '명</div></div>';
+
+        const riders = Array.isArray(snap.riders) ? snap.riders : [];
+        ridersEl.innerHTML = !riders.length
+          ? '<div class="empty-box">표시할 활동 기사가 없습니다.</div>'
+          : '<table><thead><tr><th>기사/관리자</th><th>상태</th><th>보유콜</th><th>완료남은시간</th><th>현재권역</th></tr></thead><tbody>' +
+            riders.map(function (r) {
+              const pCls = r.problemLevel === 'URGENT' ? 'pill-urgent' : (r.problemLevel === 'WARN' || r.problemLevel === 'SOON' ? 'pill-warn' : 'pill-ok');
+              return '<tr><td><strong>' + esc(r.name) + '</strong></td><td><span class="pill ' + pCls + '">' + esc(r.badgeText || '-') + '</span></td>' +
+                '<td>픽업' + (r.pickupCount || 0) + ' / 배차' + (r.dispatchCount || 0) + '</td>' +
+                '<td>' + (r.totalRemMin > 0 ? ('약 ' + r.totalRemMin + '분 (' + esc(r.totalFinishClock || '') + ')') : '-') + '</td>' +
+                '<td>' + esc(r.zoneName || '-') + '</td></tr>';
+            }).join('') + '</tbody></table>';
+
+        const alerts = Array.isArray(snap.alerts) ? snap.alerts : [];
+        alertsEl.innerHTML = !alerts.length
+          ? '<div class="empty-box">현재 주의/긴급 경보가 없습니다.</div>'
+          : alerts.map(function (a) {
+              const cls = (a.level === 'URGENT' || a.level === 'CRITICAL_ZERO') ? 'pill-urgent' : (a.level === 'WARN' ? 'pill-warn' : 'pill-info');
+              return '<div style="padding:7px 0;border-bottom:1px solid #e2e8f0;">' +
+                '<span class="pill ' + cls + '">' + esc(a.level || 'INFO') + '</span> <strong>' + esc(a.title || '') + '</strong>' +
+                '<div style="font-size:11.5px;color:#475569;margin-top:2px;">' + esc(a.desc || '') + '</div></div>';
+            }).join('');
+      }
+
+      // =====================================================================
+      // TAB 3: 학습 단가 · QTA · 기사 속도 렌더링
+      // =====================================================================
+      function renderLearnTab() {
+        const q = (document.getElementById('learnSearchInp').value || '').trim().toLowerCase();
+        const faresMap = (drivePayload && drivePayload.learnedFares) || {};
+        const fareList = Object.keys(faresMap).map(function (k) { return faresMap[k]; }).filter(function (f) {
+          if (!f) return false;
+          if (!q) return true;
+          return (String(f.originKey || '') + ' ' + String(f.destRoadAddr || '')).toLowerCase().indexOf(q) !== -1;
+        }).sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
+
+        document.getElementById('learnedFaresTable').innerHTML = !fareList.length
+          ? '<div class="empty-box">학습된 미지정블록 단가가 없습니다.</div>'
+          : '<table><thead><tr><th>출발지</th><th>도착지</th><th>학습금액</th><th>횟수</th></tr></thead><tbody>' +
+            fareList.slice(0, 60).map(function (f) {
+              return '<tr><td><strong>' + esc(f.originKey || '-') + '</strong></td><td>' + esc(f.destRoadAddr || '-') + '</td>' +
+                '<td style="color:#047857;font-weight:800;">' + Number(f.fare || 0).toLocaleString() + '원</td><td>' + (f.count || 1) + '회</td></tr>';
+            }).join('') + '</tbody></table>';
+
+        const prepMap = (drivePayload && drivePayload.storePrep) || {};
+        const prepList = Object.keys(prepMap).map(function (k) { return prepMap[k]; }).filter(function (s) {
+          if (!s) return false;
+          if (!q) return true;
+          return String(s.store || '').toLowerCase().indexOf(q) !== -1;
+        }).sort(function (a, b) { return (b.earlyMin || 0) - (a.earlyMin || 0); }).slice(0, 25);
+
+        const perfMap = (drivePayload && drivePayload.riderPerf) || {};
+        const perfList = Object.keys(perfMap).map(function (k) { return perfMap[k]; }).filter(function (r) {
+          if (!r) return false;
+          if (!q) return true;
+          return String(r.rider || '').toLowerCase().indexOf(q) !== -1;
+        }).slice(0, 25);
+
+        let html = '<div style="font-size:12px;font-weight:800;color:#0369a1;margin-bottom:4px;">🏪 상점별 조기출고 학습 (' + prepList.length + '곳)</div>';
+        html += !prepList.length
+          ? '<div class="empty-box" style="padding:10px;">상점 QTA 학습 데이터 없음</div>'
+          : '<div class="table-wrap" style="margin-bottom:10px;"><table><thead><tr><th>상점명</th><th>조기출고</th><th>배차→픽업</th><th>표본</th></tr></thead><tbody>' +
+            prepList.map(function (s) {
+              return '<tr><td><strong>' + esc(s.store) + '</strong></td><td style="color:#059669;font-weight:800;">+' + (s.earlyMin || 0) + '분</td>' +
+                '<td>' + (s.avgDspToPkpMin || 0) + '분</td><td>' + ((s.samples && s.samples.length) || 0) + '건</td></tr>';
+            }).join('') + '</tbody></table></div>';
+
+        html += '<div style="font-size:12px;font-weight:800;color:#1e3a8a;margin-bottom:4px;">🏍️ 기사별 속도배율 학습 (' + perfList.length + '명)</div>';
+        html += !perfList.length
+          ? '<div class="empty-box" style="padding:10px;">기사 속도 학습 데이터 없음</div>'
+          : '<div class="table-wrap"><table><thead><tr><th>기사명</th><th>속도배율</th><th>동시한도</th></tr></thead><tbody>' +
+            perfList.map(function (r) {
+              const sf = Number(r.speedFactor || 1.0);
+              return '<tr><td><strong>' + esc(r.rider) + '</strong></td><td>' + sf.toFixed(2) + 'x</td><td>최대 ' + (r.maxConcurrent || 2) + '건</td></tr>';
+            }).join('') + '</tbody></table></div>';
+
+        document.getElementById('learnedQtaRiderBox').innerHTML = html;
+      }
+      document.getElementById('learnSearchInp').addEventListener('input', renderLearnTab);
+
+      // =====================================================================
+      // TAB 4: 관리자 계정 승인/제한 관리
+      // =====================================================================
+      function renderUsersManageTab() {
+        if (!currentSession || currentSession.role !== 'ADMIN') return;
+        const users = getEffectiveUsersList(drivePayload);
+        const pendingCnt = users.filter(function (u) { return u && u.status === 'PENDING'; }).length;
+        document.getElementById('pendingBadge').textContent = '승인대기 ' + pendingCnt + '명';
+
+        document.getElementById('usersTableWrap').innerHTML =
+          '<table><thead><tr><th>아이디</th><th>이름/직함</th><th>지사</th><th>권한</th><th>상태</th><th>관리</th></tr></thead><tbody>' +
+          users.map(function (u) {
+            const stPill = u.status === 'APPROVED'
+              ? '<span class="pill pill-ok">승인됨</span>'
+              : (u.status === 'PENDING' ? '<span class="pill pill-warn">승인대기</span>' : '<span class="pill pill-urgent">제한됨</span>');
+            const btns = u.id === 'admin'
+              ? '<span style="color:#64748b;font-size:11px;">기본 관리자</span>'
+              : ('<button type="button" class="btn-green btn-u-act" data-uid="' + esc(u.id) + '" data-act="APPROVED" style="padding:3px 7px;font-size:11px;">승인</button> ' +
+                 '<button type="button" class="btn-danger btn-u-act" data-uid="' + esc(u.id) + '" data-act="REJECTED" style="padding:3px 7px;font-size:11px;">제한</button>');
+            return '<tr><td><strong>' + esc(u.id) + '</strong></td><td>' + esc(u.name || '-') + '</td><td>' + esc(u.branch || '-') + '</td>' +
+              '<td>' + esc(u.role || 'USER') + '</td><td>' + stPill + '</td><td>' + btns + '</td></tr>';
+          }).join('') + '</tbody></table>';
+
+        document.querySelectorAll('.btn-u-act[data-uid]').forEach(function (btn) {
+          btn.addEventListener('click', async function () {
+            const uid = btn.getAttribute('data-uid');
+            const nextStatus = btn.getAttribute('data-act');
+            const list = getEffectiveUsersList(drivePayload);
+            const target = list.find(function (x) { return x && x.id === uid; });
+            if (!target) return;
+            target.status = nextStatus;
+            target.updatedAt = Date.now();
+            btn.disabled = true;
+            await pushMergedUsersToDrive(list);
+            renderUsersManageTab();
+          });
+        });
+      }
+
+      function renderAllDashboardTabs() {
+        renderAnalyticsTab();
+        renderLiveTab();
+        renderLearnTab();
+        renderUsersManageTab();
+      }
+
+      // 자동 로그인 체크
+      if (currentSession && currentSession.autoLogin && currentSession.id) {
+        enterDashboard('');
+        if (loadCfg().webhookUrl) {
+          fetchDriveData().then(function (r) {
+            if (r.ok) enterDashboard('');
+          });
+        }
+      }
+    })();
+  </script>
+</body>
+</html>
