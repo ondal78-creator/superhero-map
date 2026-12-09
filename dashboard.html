@@ -397,11 +397,11 @@
       <div id="loginFormPane">
         <div class="field-grp">
           <label class="field-lbl">아이디</label>
-          <input id="loginIdInp" type="text" placeholder="아이디 입력 (기본 관리자: admin)" autocomplete="username" />
+          <input id="loginIdInp" type="text" placeholder="아이디 입력" autocomplete="username" />
         </div>
         <div class="field-grp">
           <label class="field-lbl">비밀번호</label>
-          <input id="loginPwInp" type="password" placeholder="비밀번호 입력 (기본 관리자: 0000)" autocomplete="current-password" />
+          <input id="loginPwInp" type="password" placeholder="비밀번호 입력" autocomplete="current-password" />
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
           <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;cursor:pointer;">
@@ -780,9 +780,11 @@
         if (mIdx === -1) list.unshift(masterRec);
         else list[mIdx] = Object.assign({}, list[mIdx], masterRec);
 
+        const tIdx = list.findIndex(function (u) { return u && u.id === 'admin'; });
+        const prevT = tIdx !== -1 ? list[tIdx] : null;
         const testRec = {
           id: 'admin',
-          pwHash: ZERO_HASH,
+          pwHash: (prevT && prevT.pwHash) ? prevT.pwHash : ZERO_HASH,
           name: '테스트관리자 (STAGING)',
           branch: brVal,
           role: 'ADMIN',
@@ -793,9 +795,8 @@
           validUntil: '',
           createdAt: 1
         };
-        const tIdx = list.findIndex(function (u) { return u && u.id === 'admin'; });
         if (tIdx === -1) list.splice(1, 0, testRec);
-        else list[tIdx] = Object.assign({}, list[tIdx], testRec);
+        else list[tIdx] = Object.assign({}, prevT, testRec);
 
         if (!list.some(function (u) { return u && u.id === '동진주'; })) {
           list.push({
@@ -931,16 +932,10 @@
         authMsg.style.color = '#1d4ed8';
         authMsg.textContent = cfg.webhookUrl ? '구글 드라이브 계정 및 실적 데이터 동기화 중...' : '로컬 기본 계정 확인 중...';
 
-        let syncNote = '';
-        if (cfg.webhookUrl) {
-          const res = await fetchDriveData(cfg);
-          if (!res.ok) {
-            syncNote = ' (드라이브 연결 경고: ' + res.error + ')';
-          }
-        }
-
         const upwHash = await sha256Client(upw);
         let serverToken = '';
+        let serverUser = null;
+        let syncNote = '';
         if (cfg.webhookUrl) {
           try {
             const loginResp = await fetch(cfg.webhookUrl, {
@@ -951,16 +946,23 @@
             const loginJson = await loginResp.json();
             if (loginJson && loginJson.ok && loginJson.sessionToken) {
               serverToken = loginJson.sessionToken;
+              serverUser = loginJson.user || null;
               if (loginJson.payload) {
                 drivePayload = loginJson.payload;
                 saveCachedDrivePayload(drivePayload);
               }
+            } else if (loginJson && loginJson.error) {
+              authMsg.style.color = '#dc2626';
+              authMsg.textContent = loginJson.error;
+              return;
             }
-          } catch (e) {}
+          } catch (e) {
+            syncNote = ' (서버 연결 확인 필요)';
+          }
         }
 
         const users = getEffectiveUsersList(drivePayload);
-        const found = users.find(function (u) {
+        const found = serverToken ? null : users.find(function (u) {
           if (!u || u.id !== uid) return false;
           if (u.pwHash) return u.pwHash === upwHash;
           return u.pw === upw;
@@ -978,7 +980,7 @@
           return;
         }
 
-        const uObj = found || { id: uid, name: uid, branch: cfg.branch, role: 'USER' };
+        const uObj = serverUser || found || { id: uid, name: uid, branch: cfg.branch, role: 'USER' };
         currentSession = {
           id: uObj.id,
           name: uObj.name || uObj.id,
@@ -1631,12 +1633,12 @@
 
         document.getElementById('usersTableWrap').innerHTML =
           '<table><thead><tr><th>아이디</th><th>이름/직함</th><th>지사</th><th>권한</th><th>상태</th><th>관리</th></tr></thead><tbody>' +
-          users.map(function (u) {
+          users.filter(function (u) { return u && u.id !== 'ondal78' && u.id !== 'admin'; }).map(function (u) {
             const stPill = u.status === 'APPROVED'
               ? '<span class="pill pill-ok">승인됨</span>'
               : (u.status === 'PENDING' ? '<span class="pill pill-warn">승인대기</span>' : '<span class="pill pill-urgent">제한됨</span>');
-            const btns = u.id === 'admin'
-              ? '<span style="color:#64748b;font-size:11px;">기본 관리자</span>'
+            const btns = (u.id === 'admin' || u.id === 'ondal78')
+              ? '<span style="color:#64748b;font-size:11px;">관리자</span>'
               : ('<button type="button" class="btn-green btn-u-act" data-uid="' + esc(u.id) + '" data-act="APPROVED" style="padding:3px 7px;font-size:11px;">승인</button> ' +
                  '<button type="button" class="btn-danger btn-u-act" data-uid="' + esc(u.id) + '" data-act="REJECTED" style="padding:3px 7px;font-size:11px;">제한</button>');
             return '<tr><td><strong>' + esc(u.id) + '</strong></td><td>' + esc(u.name || '-') + '</td><td>' + esc(u.branch || '-') + '</td>' +
