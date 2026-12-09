@@ -379,6 +379,65 @@
       color: var(--sub);
       font-size: 12.5px;
     }
+  
+    .ai-chat-dock {
+      margin-top: 14px;
+      background: #ffffff;
+      border: 1.5px solid #93c5fd;
+      border-radius: 12px;
+      padding: 12px 14px;
+      box-shadow: 0 3px 10px rgba(29, 78, 216, 0.08);
+    }
+    .ai-chat-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .ai-chat-log {
+      max-height: 220px;
+      overflow-y: auto;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      font-size: 12px;
+    }
+    .ai-msg-user {
+      background: #dbeafe;
+      color: #0f172a;
+      padding: 6px 9px;
+      border-radius: 8px;
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+    .ai-msg-bot {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: #0f172a;
+      padding: 6px 9px;
+      border-radius: 8px;
+      margin-bottom: 6px;
+      white-space: pre-wrap;
+    }
+    .ai-chat-controls {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .ai-key-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      margin-top: 8px;
+      font-size: 11px;
+      color: #475569;
+    }
+
   </style>
 </head>
 <body>
@@ -471,13 +530,60 @@
     </header>
 
     <nav class="nav-bar">
-      <button class="nav-btn active" data-nav="analytics" type="button">📊 실적·추이 그래프</button>
-      <button class="nav-btn" data-nav="live" type="button">📡 실시간 관제</button>
+      <button class="nav-btn active" data-nav="live" type="button">📡 실시간 관제</button>
+      <button class="nav-btn" data-nav="analytics" type="button">📊 실적·추이 그래프</button>
       <button class="nav-btn" data-nav="learn" type="button">🎯 기사·가게 성향</button>
-      </nav>
+    </nav>
 
-    <!-- TAB 1: 일·주·월 실적·수익 분석 & 추이 그래프 -->
-    <section id="pane-analytics" class="tab-pane active">
+    <section id="pane-live" class="tab-pane active">
+      <div class="card">
+        <div class="card-hdr">
+          <div class="card-title">📡 사무실 PC 실시간 관제 현황 스냅샷</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <span style="display:inline-flex;align-items:center;gap:4px;background:#f8fafc;border:1px solid #94a3b8;border-radius:7px;padding:0 8px;">
+              <span style="font-size:12px;">🏪</span>
+              <input id="liveFilterStoreInp" list="liveStoreDatalist" type="text" placeholder="가게 선택/검색..." style="border:none;padding:6px 4px;width:135px;background:transparent;font-size:12px;" />
+              <datalist id="liveStoreDatalist"></datalist>
+            </span>
+            <span style="display:inline-flex;align-items:center;gap:4px;background:#f8fafc;border:1px solid #94a3b8;border-radius:7px;padding:0 8px;">
+              <span style="font-size:12px;">🏍️</span>
+              <input id="liveFilterRiderInp" list="liveRiderDatalist" type="text" placeholder="기사 선택/검색..." style="border:none;padding:6px 4px;width:135px;background:transparent;font-size:12px;" />
+              <datalist id="liveRiderDatalist"></datalist>
+            </span>
+            <button id="btnInsertBranchEmojiLive" type="button" style="padding:6px 9px;font-size:12px;" title="선택된 검색란에 지사이모지(🪶) 입력">🪶 지사이모지</button>
+            <button id="btnClearLiveFilters" type="button" style="padding:6px 8px;font-size:11.5px;">초기화</button>
+            <span id="liveSnapClock" class="pill pill-info">동기화 시각 확인 중</span>
+          </div>
+        </div>
+
+        <div id="liveKpiGrid" class="kpi-grid"></div>
+
+        <!-- 1단(최상단): 관제 경보 · 부릉 연동 요약 -->
+        <div class="chart-card" style="margin-bottom:10px;">
+          <div class="chart-hdr"><span>🚨 관제 경보 · 부릉 연동 요약</span></div>
+          <div id="liveAlertsList"></div>
+        </div>
+
+        <!-- 2단(중단): 실시간 관제 지도 -->
+        <div class="chart-card" style="margin-bottom:10px;">
+          <div class="chart-hdr">
+            <span>🗺️ 실시간 관제 지도</span>
+            <span id="liveMapZoneBadge" class="pill pill-info">관할 권역 스냅샷</span>
+          </div>
+          <div id="liveMapCanvas" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:8px;overflow-x:auto;"></div>
+        </div>
+
+        <!-- 3단(하단): 수행 중 기사 · 관리자 현황 -->
+        <div class="chart-card">
+          <div class="chart-hdr"><span>🏍️ 수행 중 기사 · 관리자 현황</span></div>
+          <div id="liveRidersList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: 학습 단가 · QTA · 기사 지연·똥콜 · 상점 출고/자체배달 -->
+
+    <section id="pane-analytics" class="tab-pane">
       <div class="card">
         <div class="card-hdr">
           <div>
@@ -550,27 +656,7 @@
     </section>
 
     <!-- TAB 2: 실시간 관제 현황 스냅샷 -->
-    <section id="pane-live" class="tab-pane">
-      <div class="card">
-        <div class="card-hdr">
-          <div class="card-title">📡 사무실 PC 실시간 관제 현황 스냅샷</div>
-          <span id="liveSnapClock" class="pill pill-info">동기화 시각 확인 중</span>
-        </div>
-        <div id="liveKpiGrid" class="kpi-grid"></div>
-        <div class="charts-grid">
-          <div class="chart-card">
-            <div class="chart-hdr"><span>🏍️ 수행 중 기사 · 관리자 현황</span></div>
-            <div id="liveRidersList"></div>
-          </div>
-          <div class="chart-card">
-            <div class="chart-hdr"><span>🚨 관제 경보 · 부릉 연동 요약</span></div>
-            <div id="liveAlertsList"></div>
-          </div>
-        </div>
-      </div>
-    </section>
 
-    <!-- TAB 3: 학습 단가 · QTA · 기사 지연·똥콜 · 상점 출고/자체배달 -->
     <section id="pane-learn" class="tab-pane">
       <div class="card">
         <div class="card-hdr">
@@ -1747,9 +1833,39 @@
           '<div class="kpi-box"><div class="kpi-lbl">활동 기사 현황</div><div class="kpi-val">' + rs.working + '명 수행 / ' + rs.idle + '명 대기</div><div class="kpi-sub">지연·문제 ' + rs.problem + '명</div></div>' +
           '<div class="kpi-box"><div class="kpi-lbl">부릉 매니저 연동</div><div class="kpi-val">' + (vr.connected ? '🟢 연결됨' : '⚪ 미연결') + '</div><div class="kpi-sub">진행 ' + (vr.activeOrders || 0) + '건 · 근무 ' + (vr.ridersCount || 0) + '명</div></div>';
 
-        const riders = Array.isArray(snap.riders) ? snap.riders : [];
+        const allRiders = Array.isArray(snap.riders) ? snap.riders : [];
+        const qLiveStore = String((document.getElementById('liveFilterStoreInp') && document.getElementById('liveFilterStoreInp').value) || '').trim().toLowerCase();
+        const qLiveRider = String((document.getElementById('liveFilterRiderInp') && document.getElementById('liveFilterRiderInp').value) || '').trim().toLowerCase();
+
+        const storeDl = document.getElementById('liveStoreDatalist');
+        const riderDl = document.getElementById('liveRiderDatalist');
+        const storeSet = {};
+        const riderSet = {};
+        allRiders.forEach(function (r) {
+          if (r && r.name) riderSet[r.name] = true;
+          if (r && Array.isArray(r.calls)) {
+            r.calls.forEach(function (cl) { if (cl && cl.store) storeSet[cl.store] = true; });
+          }
+        });
+        if (storeDl) {
+          storeDl.innerHTML = Object.keys(storeSet).map(function (st) { return '<option value="' + esc(st) + '"></option>'; }).join('');
+        }
+        if (riderDl) {
+          riderDl.innerHTML = Object.keys(riderSet).map(function (rn) { return '<option value="' + esc(rn) + '"></option>'; }).join('');
+        }
+
+        const riders = allRiders.filter(function (r) {
+          if (!r) return false;
+          const rMatch = !qLiveRider || String(r.name || '').toLowerCase().indexOf(qLiveRider) !== -1;
+          const callsArr = Array.isArray(r.calls) ? r.calls : [];
+          const sMatch = !qLiveStore || callsArr.some(function (cl) {
+            return (String((cl && cl.store) || '') + ' ' + String((cl && cl.destShort) || '')).toLowerCase().indexOf(qLiveStore) !== -1;
+          });
+          return rMatch && sMatch;
+        });
+
         ridersEl.innerHTML = !riders.length
-          ? '<div class="empty-box">표시할 활동 기사가 없습니다.</div>'
+          ? '<div class="empty-box">조건에 맞는 활동 기사가 없습니다.</div>'
           : '<table><thead><tr><th>기사/관리자</th><th>상태</th><th>보유콜</th><th>완료남은시간</th><th>현재권역</th></tr></thead><tbody>' +
             riders.map(function (r) {
               const pCls = r.problemLevel === 'URGENT' ? 'pill-urgent' : (r.problemLevel === 'WARN' || r.problemLevel === 'SOON' ? 'pill-warn' : 'pill-ok');
@@ -1768,6 +1884,46 @@
                 '<span class="pill ' + cls + '">' + esc(a.level || 'INFO') + '</span> <strong>' + esc(a.title || '') + '</strong>' +
                 '<div style="font-size:11.5px;color:#475569;margin-top:2px;">' + esc(a.desc || '') + '</div></div>';
             }).join('');
+
+        const mapBoxEl = document.getElementById('liveMapCanvas');
+        const mapZoneBadgeEl = document.getElementById('liveMapZoneBadge');
+        if (mapBoxEl) {
+          const zWait = (snap && snap.waitingByZone) || {};
+          const zKeys = Object.keys(zWait);
+          if (mapZoneBadgeEl) {
+            mapZoneBadgeEl.textContent = (snap.cityLabel || '관할권역') + ' · 대기권역 ' + zKeys.length + '곳';
+          }
+          const svgNodes = [];
+          svgNodes.push('<svg viewBox="0 0 640 220" style="width:100%;height:190px;background:#ffffff;border-radius:6px;display:block;">');
+          svgNodes.push('<rect x="8" y="8" width="624" height="204" rx="8" fill="#f8fafc" stroke="#cbd5e1" />');
+          svgNodes.push('<text x="24" y="30" fill="#1e3a8a" font-size="12" font-weight="bold">📍 ' + esc(snap.cityLabel || '진주시') + ' 실시간 권역 &amp; 수행 기사 지도</text>');
+
+          const defaultZones = zKeys.length ? zKeys : ['중앙·시내', '하대동', '상대·상평', '평거·신안', '초전·장재', '가좌·호탄'];
+          defaultZones.slice(0, 8).forEach(function (zn, idx) {
+            const col = idx % 4;
+            const row = Math.floor(idx / 4);
+            const cx = 110 + col * 140;
+            const cy = 78 + row * 82;
+            const wCnt = Number(zWait[zn] || 0);
+            svgNodes.push('<circle cx="' + cx + '" cy="' + cy + '" r="22" fill="' + (wCnt > 0 ? '#fef2f2' : '#eff6ff') + '" stroke="' + (wCnt > 0 ? '#dc2626' : '#2563eb') + '" stroke-width="2" />');
+            svgNodes.push('<text x="' + cx + '" y="' + (cy + 4) + '" fill="#0f172a" font-size="11" font-weight="bold" text-anchor="middle">' + esc(zn) + '</text>');
+            if (wCnt > 0) {
+              svgNodes.push('<circle cx="' + (cx + 18) + '" cy="' + (cy - 16) + '" r="10" fill="#dc2626" />');
+              svgNodes.push('<text x="' + (cx + 18) + '" y="' + (cy - 12) + '" fill="#ffffff" font-size="10" font-weight="bold" text-anchor="middle">' + wCnt + '</text>');
+            }
+          });
+
+          riders.slice(0, 10).forEach(function (rd, rIdx) {
+            const rx = 52 + (rIdx % 5) * 118;
+            const ry = 192;
+            const label = String(rd.name || '').slice(0, 8) + (rd.totalRemMin > 0 ? (' (' + rd.totalRemMin + '분)') : '');
+            svgNodes.push('<rect x="' + (rx - 44) + '" y="' + (ry - 12) + '" width="88" height="18" rx="5" fill="#1e293b" />');
+            svgNodes.push('<text x="' + rx + '" y="' + ry + '" fill="#ffffff" font-size="9.5" font-weight="bold" text-anchor="middle">' + esc(label) + '</text>');
+          });
+
+          svgNodes.push('</svg>');
+          mapBoxEl.innerHTML = svgNodes.join('');
+        }
       }
 
       // =====================================================================
@@ -1905,6 +2061,40 @@
       const lStoreInp = document.getElementById('learnSearchStoreInp');
       if (lRiderInp) lRiderInp.addEventListener('input', renderLearnTab);
       if (lStoreInp) lStoreInp.addEventListener('input', renderLearnTab);
+      let lastFocusedLiveFilterInp = document.getElementById('liveFilterRiderInp');
+      const lStoreFilterInp = document.getElementById('liveFilterStoreInp');
+      const lRiderFilterInp = document.getElementById('liveFilterRiderInp');
+      if (lStoreFilterInp) {
+        lStoreFilterInp.addEventListener('focus', function () { lastFocusedLiveFilterInp = lStoreFilterInp; });
+        lStoreFilterInp.addEventListener('input', renderLiveTab);
+      }
+      if (lRiderFilterInp) {
+        lRiderFilterInp.addEventListener('focus', function () { lastFocusedLiveFilterInp = lRiderFilterInp; });
+        lRiderFilterInp.addEventListener('input', renderLiveTab);
+      }
+      const emojiBtnLive = document.getElementById('btnInsertBranchEmojiLive');
+      if (emojiBtnLive) {
+        emojiBtnLive.addEventListener('click', function () {
+          const target = lastFocusedLiveFilterInp || lRiderFilterInp || lStoreFilterInp;
+          if (!target) return;
+          const emojiVal = (drivePayload && drivePayload.branchMark) ? String(drivePayload.branchMark) : '🪶';
+          const cur = String(target.value || '');
+          if (cur.indexOf(emojiVal) === -1) {
+            target.value = emojiVal + (cur ? (' ' + cur) : '');
+          }
+          target.focus();
+          renderLiveTab();
+        });
+      }
+      const clearLiveBtn = document.getElementById('btnClearLiveFilters');
+      if (clearLiveBtn) {
+        clearLiveBtn.addEventListener('click', function () {
+          if (lStoreFilterInp) lStoreFilterInp.value = '';
+          if (lRiderFilterInp) lRiderFilterInp.value = '';
+          renderLiveTab();
+        });
+      }
+
       const eSearchInp = document.getElementById('entitySearchInp');
       if (eSearchInp) {
         eSearchInp.addEventListener('input', function () {
@@ -1991,5 +2181,234 @@
       }
     })();
   </script>
+
+  <!-- 모든 메뉴 최하단 공통 Gemini 채팅 & 모바일 음성입력 독 -->
+  <div id="geminiChatDock" class="ai-chat-dock">
+    <div class="ai-chat-hdr">
+      <div>
+        <strong style="font-size:13.5px;color:#1e3a8a;">🤖 제미나이 관제·실적 비서</strong>
+        <span id="voiceStatusPill" class="pill pill-info" style="margin-left:6px;">음성 대기</span>
+      </div>
+      <button id="btnClearAiChat" type="button" style="padding:4px 8px;font-size:11px;">대화 지우기</button>
+    </div>
+
+    <div id="aiChatLog" class="ai-chat-log">
+      <div class="ai-msg-bot">안녕하세요! 현재 관제 현황, 기사/가게 실적, QTA·지연·자체배달 성향에 대해 궁금한 점을 물어보세요. 스마트폰에서는 🎤 음성 버튼을 눌러 말로 입력할 수 있습니다.</div>
+    </div>
+
+    <div class="ai-chat-controls">
+      <input id="aiChatInput" type="text" placeholder="질문을 입력하거나 🎤 음성 버튼을 누르세요..." style="flex:1;min-width:180px;" />
+      <button id="btnVoiceInput" type="button" class="btn-amber" title="음성으로 채팅 입력">🎤 음성</button>
+      <button id="btnSendAiChat" type="button" class="btn-primary">전송</button>
+    </div>
+
+    <div class="ai-key-row">
+      <span>🔑 Gemini API Key:</span>
+      <input id="geminiApiKeyInp" type="password" placeholder="AIza... (브라우저 로컬 저장)" style="max-width:260px;padding:4px 8px;font-size:11.5px;" />
+      <button id="btnSaveGeminiKey" type="button" style="padding:4px 8px;font-size:11px;">키 저장</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const GEMINI_KEY_STORAGE = 'sh_web_gemini_api_key_v1';
+      const logEl = document.getElementById('aiChatLog');
+      const inpEl = document.getElementById('aiChatInput');
+      const sendBtn = document.getElementById('btnSendAiChat');
+      const voiceBtn = document.getElementById('btnVoiceInput');
+      const voicePill = document.getElementById('voiceStatusPill');
+      const clearBtn = document.getElementById('btnClearAiChat');
+      const keyInp = document.getElementById('geminiApiKeyInp');
+      const saveKeyBtn = document.getElementById('btnSaveGeminiKey');
+
+      try {
+        const savedK = localStorage.getItem(GEMINI_KEY_STORAGE) || '';
+        if (savedK && keyInp) keyInp.value = savedK;
+      } catch (e) {}
+
+      if (saveKeyBtn && keyInp) {
+        saveKeyBtn.addEventListener('click', function () {
+          try {
+            localStorage.setItem(GEMINI_KEY_STORAGE, String(keyInp.value || '').trim());
+            appendBotMsg('🔑 Gemini API 키가 저장되었습니다.');
+          } catch (e) {}
+        });
+      }
+
+      function appendUserMsg(txt) {
+        if (!logEl) return;
+        const d = document.createElement('div');
+        d.className = 'ai-msg-user';
+        d.textContent = '🙋 ' + txt;
+        logEl.appendChild(d);
+        logEl.scrollTop = logEl.scrollHeight;
+      }
+
+      function appendBotMsg(txt) {
+        if (!logEl) return;
+        const d = document.createElement('div');
+        d.className = 'ai-msg-bot';
+        d.textContent = '🤖 ' + txt;
+        logEl.appendChild(d);
+        logEl.scrollTop = logEl.scrollHeight;
+      }
+
+      function buildContextSummary() {
+        try {
+          const cachedRaw = localStorage.getItem('sh_web_dash_cache_v1');
+          const cached = cachedRaw ? JSON.parse(cachedRaw) : {};
+          const snap = cached.liveSummary || {};
+          const c = snap.counts || {};
+          const rs = snap.riderSummary || {};
+          return [
+            '관할지역: ' + (snap.cityLabel || '진주시'),
+            '진행중콜: ' + (c.ourActive || 0) + '건 (접수 ' + (c.rcv || 0) + ', 요청 ' + (c.req || 0) + ', 배차 ' + (c.dsp || 0) + ', 픽업 ' + (c.pkp || 0) + ')',
+            '금일완료: ' + (c.doneToday || 0) + '건',
+            '기사현황: 수행 ' + (rs.working || 0) + '명 / 대기 ' + (rs.idle || 0) + '명 / 지연·문제 ' + (rs.problem || 0) + '명',
+            '경보수: ' + ((snap.alerts && snap.alerts.length) || 0) + '건'
+          ].join(' | ');
+        } catch (e) {
+          return '현재 동기화된 요약 정보 없음';
+        }
+      }
+
+      async function askGemini(question) {
+        const q = String(question || '').trim();
+        if (!q) return;
+        appendUserMsg(q);
+        if (inpEl) inpEl.value = '';
+
+        let apiKey = '';
+        try {
+          apiKey = (keyInp && keyInp.value.trim()) || localStorage.getItem(GEMINI_KEY_STORAGE) || '';
+        } catch (e) {}
+
+        if (!apiKey) {
+          appendBotMsg('Gemini API 키가 아직 입력되지 않았습니다. 아래 [🔑 Gemini API Key] 칸에 키를 입력하고 [키 저장]을 누른 뒤 다시 질문해 주세요.
+
+[현재 요약]
+' + buildContextSummary());
+          return;
+        }
+
+        appendBotMsg('답변을 생성 중입니다...');
+        const pendingEl = logEl && logEl.lastElementChild;
+
+        const promptText =
+          '당신은 배달 관제 및 기사 수익 보호를 돕는 시니어 운영 비서입니다. 간결하고 명확하게 한국어로 답하세요.
+' +
+          '현재 관제 요약: ' + buildContextSummary() + '
+' +
+          '질문: ' + q;
+
+        try {
+          const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(apiKey);
+          const resp = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: promptText }] }]
+            })
+          });
+          const data = await resp.json();
+          const answer = (
+            data &&
+            data.candidates &&
+            data.candidates[0] &&
+            data.candidates[0].content &&
+            data.candidates[0].content.parts &&
+            data.candidates[0].content.parts[0] &&
+            data.candidates[0].content.parts[0].text
+          ) ? String(data.candidates[0].content.parts[0].text).trim() : '';
+
+          if (pendingEl) pendingEl.remove();
+          if (answer) {
+            appendBotMsg(answer);
+          } else {
+            appendBotMsg('응답 본문을 읽지 못했습니다: ' + JSON.stringify(data.error || data).slice(0, 200));
+          }
+        } catch (err) {
+          if (pendingEl) pendingEl.remove();
+          appendBotMsg('연동 오류: ' + (err && err.message ? err.message : '네트워크 확인 필요'));
+        }
+      }
+
+      if (sendBtn && inpEl) {
+        sendBtn.addEventListener('click', function () { askGemini(inpEl.value); });
+        inpEl.addEventListener('keydown', function (ev) {
+          if (ev.key === 'Enter') askGemini(inpEl.value);
+        });
+      }
+
+      if (clearBtn && logEl) {
+        clearBtn.addEventListener('click', function () {
+          logEl.innerHTML = '<div class="ai-msg-bot">대화가 초기화되었습니다. 궁금한 내용을 입력하거나 음성으로 질문해 주세요.</div>';
+        });
+      }
+
+      // 모바일/브라우저 음성 인식(SpeechRecognition)
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (voiceBtn && inpEl) {
+        if (!SpeechRec) {
+          voiceBtn.addEventListener('click', function () {
+            if (voicePill) voicePill.textContent = '음성 미지원 브라우저';
+            appendBotMsg('이 브라우저는 음성 인식을 지원하지 않습니다. 키보드 입력이나 Chrome 모바일 앱에서 사용해 주세요.');
+          });
+        } else {
+          const rec = new SpeechRec();
+          rec.lang = 'ko-KR';
+          rec.interimResults = true;
+          rec.maxAlternatives = 1;
+          let listening = false;
+
+          voiceBtn.addEventListener('click', function () {
+            if (listening) {
+              try { rec.stop(); } catch (e) {}
+              return;
+            }
+            try {
+              listening = true;
+              if (voicePill) {
+                voicePill.textContent = '🎙️ 듣는 중...';
+                voicePill.className = 'pill pill-warn';
+              }
+              rec.start();
+            } catch (e) {
+              listening = false;
+              if (voicePill) voicePill.textContent = '음성 대기';
+            }
+          });
+
+          rec.onresult = function (ev) {
+            let transcript = '';
+            for (let i = 0; i < ev.results.length; i += 1) {
+              transcript += ev.results[i][0].transcript;
+            }
+            inpEl.value = transcript.trim();
+          };
+
+          rec.onerror = function () {
+            listening = false;
+            if (voicePill) {
+              voicePill.textContent = '음성 오류';
+              voicePill.className = 'pill pill-urgent';
+            }
+          };
+
+          rec.onend = function () {
+            listening = false;
+            if (voicePill) {
+              voicePill.textContent = '음성 대기';
+              voicePill.className = 'pill pill-info';
+            }
+            if (inpEl.value && inpEl.value.trim().length > 0) {
+              askGemini(inpEl.value.trim());
+            }
+          };
+        }
+      }
+    })();
+  </script>
 </body>
+
 </html>
