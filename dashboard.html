@@ -190,7 +190,7 @@
     /* 내비게이션 탭 */
     .nav-bar {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(3, 1fr);
       gap: 6px;
       margin-bottom: 10px;
     }
@@ -271,7 +271,7 @@
 
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(3, 1fr);
       gap: 8px;
       margin-bottom: 12px;
     }
@@ -473,9 +473,8 @@
     <nav class="nav-bar">
       <button class="nav-btn active" data-nav="analytics" type="button">📊 실적·추이 그래프</button>
       <button class="nav-btn" data-nav="live" type="button">📡 실시간 관제</button>
-      <button class="nav-btn" data-nav="learn" type="button">💰 학습단가·QTA</button>
-      <button class="nav-btn" data-nav="settings" type="button">⚙️ 계정·연동설정</button>
-    </nav>
+      <button class="nav-btn" data-nav="learn" type="button">🎯 기사·가게 성향</button>
+      </nav>
 
     <!-- TAB 1: 일·주·월 실적·수익 분석 & 추이 그래프 -->
     <section id="pane-analytics" class="tab-pane active">
@@ -539,7 +538,13 @@
           <div id="savedDaysChips" class="date-chips"></div>
         </div>
 
-        <div class="card-title" id="rankTableTitle" style="font-size:13px;margin-bottom:6px;">🏆 기사별 누적 실적 비교 (행 클릭 시 개인 추이 그래프 보기)</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+          <div class="card-title" id="rankTableTitle" style="font-size:13px;">🏆 기사별 누적 실적 비교 (항목 클릭 시 정렬 · 행 클릭 시 추이 보기)</div>
+          <span style="display:inline-flex;align-items:center;gap:4px;background:#f8fafc;border:1px solid #94a3b8;border-radius:7px;padding:0 8px;">
+            <span style="font-size:12px;">🔎</span>
+            <input id="entitySearchInp" type="text" placeholder="기사명 또는 가게명 검색..." style="border:none;padding:6px 4px;width:185px;background:transparent;font-size:12px;" />
+          </span>
+        </div>
         <div id="rankTableWrap" class="table-wrap"></div>
       </div>
     </section>
@@ -570,10 +575,19 @@
       <div class="card">
         <div class="card-hdr">
           <div>
-            <div class="card-title">💰 학습단가 · QTA · 기사 지연/똥콜 · 상점 출고·자체배달 분석</div>
-            <div style="font-size:11px;color:#0369a1;font-weight:700;">※ 장거리 이동거리 보정 적용 · 일시/복사/오류 취소는 자체배달 계산에서 제외</div>
+            <div class="card-title">🎯 기사 · 가게 성향 (학습단가 · QTA · 지연/똥콜 · 자체배달)</div>
+            <div style="font-size:11px;color:#0369a1;font-weight:700;">※ 장거리 이동거리 보정 · 0분 기준 조기/지연 출고(QTA) · 운영시간(09:00~23:59) 내 자체배달 취소비율(일시/복사/오류 제외)</div>
           </div>
-          <input id="learnSearchInp" type="text" placeholder="상점명·주소·기사명 검색..." style="max-width:240px;" />
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <span style="display:inline-flex;align-items:center;gap:4px;background:#f8fafc;border:1px solid #94a3b8;border-radius:7px;padding:0 8px;">
+              <span style="font-size:13px;">🏍️</span>
+              <input id="learnSearchRiderInp" type="text" placeholder="기사명 검색..." style="border:none;padding:7px 4px;width:130px;background:transparent;" />
+            </span>
+            <span style="display:inline-flex;align-items:center;gap:4px;background:#f8fafc;border:1px solid #94a3b8;border-radius:7px;padding:0 8px;">
+              <span style="font-size:13px;">🏪</span>
+              <input id="learnSearchStoreInp" type="text" placeholder="가게명·주소 검색..." style="border:none;padding:7px 4px;width:150px;background:transparent;" />
+            </span>
+          </div>
         </div>
 
         <div class="charts-grid">
@@ -601,35 +615,7 @@
     </section>
 
     <!-- TAB 4: 계정 관리 & 드라이브 연동 설정 -->
-    <section id="pane-settings" class="tab-pane">
-      <div id="adminUserManageCard" class="card" style="display:none;">
-        <div class="card-hdr">
-          <div class="card-title">🛡️ 사용자 계정 · 가입 승인 관리 (관리자 전용)</div>
-          <span id="pendingBadge" class="pill pill-warn">승인대기 0명</span>
-        </div>
-        <div id="usersTableWrap" class="table-wrap"></div>
-      </div>
-
-      <div class="card">
-        <div class="card-hdr">
-          <div class="card-title">⚙️ 구글 드라이브 연동 &amp; 모바일 즐겨찾기 설정</div>
-        </div>
-        <div class="field-grp" style="max-width:560px;">
-          <label class="field-lbl">구글 Apps Script 웹앱 URL (/exec)</label>
-          <input id="setUrlInp" type="password" placeholder="변경 시에만 새 URL 입력" />
-        </div>
-        <div class="field-grp" style="max-width:260px;">
-          <label class="field-lbl">지사명</label>
-          <input id="setBranchInp" type="text" placeholder="예: 동진주" />
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
-          <button id="btnSaveDriveSettings" class="btn-primary" type="button">설정 저장 및 새로고침</button>
-          <button id="btnCopyMagicLink2" class="btn-green" type="button">🔗 스마트폰/PC 원클릭 접속링크 복사</button>
-        </div>
-        <div id="setStatusLine" style="margin-top:8px;font-size:12px;font-weight:700;color:#059669;"></div>
-      </div>
-    </section>
-  </div>
+    </div>
 
   <script>
     (function () {
@@ -787,6 +773,9 @@
       let rangeStartDate = '';
       let rangeEndDate = '';
       let selectedEntity = '';
+      let entitySearchQuery = '';
+      let sortColKey = 'netProfit';
+      let sortAsc = false;
       let lastAggResult = null;
 
       function extractPersonCore(nm) {
@@ -863,11 +852,46 @@
         return list;
       }
 
-      async function fetchDriveData(overrideCfg) {
+      async function reauthSessionIfNeeded(cfg) {
+        if (!cfg || !cfg.webhookUrl || !currentSession || !currentSession.id) return false;
+        const cachedPwHash = currentSession.pwHash || '';
+        if (!cachedPwHash) return false;
+        try {
+          const loginResp = await fetch(cfg.webhookUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'login',
+              branch: cfg.branch || currentSession.branch || '동진주',
+              id: currentSession.id,
+              pwHash: cachedPwHash
+            })
+          });
+          const loginJson = await loginResp.json();
+          if (loginJson && loginJson.ok && loginJson.sessionToken) {
+            currentSession = Object.assign({}, currentSession, {
+              sessionToken: loginJson.sessionToken,
+              role: (loginJson.user && loginJson.user.role) || currentSession.role || 'USER',
+              name: (loginJson.user && loginJson.user.name) || currentSession.name || currentSession.id,
+              loggedAt: Date.now()
+            });
+            saveSession(currentSession);
+            if (loginJson.payload && typeof loginJson.payload === 'object') {
+              drivePayload = loginJson.payload;
+              saveCachedDrivePayload(drivePayload);
+            }
+            return true;
+          }
+        } catch (e) {}
+        return false;
+      }
+
+      async function fetchDriveData(overrideCfg, allowReauth) {
         const cfg = overrideCfg || loadCfg();
         if (!cfg.webhookUrl) {
           return { ok: false, error: '구글 드라이브 웹앱 URL이 설정되지 않았습니다.' };
         }
+        const canRetry = allowReauth !== false;
         try {
           const sep = cfg.webhookUrl.indexOf('?') === -1 ? '?' : '&';
           const tok = (currentSession && currentSession.sessionToken) ? ('&token=' + encodeURIComponent(currentSession.sessionToken)) : '';
@@ -876,7 +900,14 @@
           if (!resp.ok) return { ok: false, error: 'HTTP ' + resp.status };
           const json = await resp.json();
           if (!json || json.ok === false) {
-            return { ok: false, error: (json && json.error) || '웹앱 응답 오류' };
+            const errCode = (json && json.error) || '웹앱 응답 오류';
+            if (canRetry && (errCode === 'UNAUTHORIZED_OR_EXPIRED_SESSION' || !tok)) {
+              const refreshed = await reauthSessionIfNeeded(cfg);
+              if (refreshed) {
+                return await fetchDriveData(cfg, false);
+              }
+            }
+            return { ok: false, error: errCode };
           }
           if (json.payload && typeof json.payload === 'object') {
             drivePayload = json.payload;
@@ -1037,6 +1068,7 @@
           name: uObj.name || uObj.id,
           branch: resolvedBranch,
           role: uObj.role || 'USER',
+          pwHash: upwHash,
           sessionToken: serverToken,
           autoLogin: autoChk,
           loggedAt: Date.now()
@@ -1146,7 +1178,11 @@
           meta.textContent = '✅ 최신 동기화 완료 · PC 최종저장: ' + updStr;
           renderAllDashboardTabs();
         } else {
-          meta.textContent = '⚠️ 동기화 실패: ' + res.error;
+          if (res.error === 'UNAUTHORIZED_OR_EXPIRED_SESSION') {
+            meta.textContent = '⚠️ 세션이 만료되어 다시 로그인이 필요합니다. [로그아웃] 후 다시 로그인해 주세요.';
+          } else {
+            meta.textContent = '⚠️ 동기화 실패: ' + res.error;
+          }
         }
       });
 
@@ -1361,6 +1397,7 @@
           return Object.assign({}, b, { workHourly: workHourly, activeHourly: activeHourly, utilPct: utilPct, avgFare: avgFare, avgQta: avgQta });
         });
 
+        const qEnt = String(entitySearchQuery || '').trim().toLowerCase();
         const entities = Object.keys(entityTotals).map(function (k) {
           const e = entityTotals[k];
           if (scopeMode === 'STORE') {
@@ -1374,8 +1411,20 @@
             e.wonPerKm = e.totalKm > 0.3 ? Math.round(e.netProfit / e.totalKm) : 0;
           }
           return e;
+        }).filter(function (e) {
+          if (!qEnt) return true;
+          return String(e.name || '').toLowerCase().indexOf(qEnt) !== -1;
         }).sort(function (a, b) {
-          return (b.netProfit || b.grossFare || 0) - (a.netProfit || a.grossFare || 0);
+          const col = sortColKey || (scopeMode === 'STORE' ? 'grossFare' : 'netProfit');
+          const va = a[col];
+          const vb = b[col];
+          let cmp = 0;
+          if (typeof va === 'string' || typeof vb === 'string') {
+            cmp = String(va || '').localeCompare(String(vb || ''), 'ko');
+          } else {
+            cmp = (Number(va) || 0) - (Number(vb) || 0);
+          }
+          return sortAsc ? cmp : -cmp;
         });
 
         return { dayKeys: dayKeys, daysObj: daysObj, series: series, entities: entities };
@@ -1511,7 +1560,7 @@
           document.getElementById('rankTableTitle').textContent = '🏆 가게별 누적 실적 순위 (클릭 시 해당 가게 추이 보기)';
           document.getElementById('rankTableWrap').innerHTML = !entities.length
             ? '<div class="empty-box">가게별 실적 데이터가 없습니다.</div>'
-            : '<table><thead><tr><th>순위</th><th>상점명</th><th>완료건수</th><th>슈히/부릉</th><th>총 배송비</th><th>건당단가</th><th>평균거리</th><th>평균QTA</th></tr></thead><tbody>' +
+            : '<table><thead><tr><th>순위</th><th data-sort="name">상점명 ↕</th><th data-sort="count">완료건수 ↕</th><th>슈히/부릉</th><th data-sort="grossFare">총 배송비 ↕</th><th data-sort="avgFare">건당단가 ↕</th><th data-sort="avgDist">평균거리 ↕</th><th data-sort="avgQta">평균QTA ↕</th></tr></thead><tbody>' +
               entities.map(function (e, i) {
                 return '<tr class="clickable-row' + (selectedEntity === e.name ? ' is-selected-row' : '') + '" data-ent="' + esc(e.name) + '">' +
                   '<td>' + (i + 1) + '</td><td><strong>' + esc(e.name) + '</strong></td><td>' + e.count + '건</td>' +
@@ -1540,7 +1589,7 @@
           document.getElementById('rankTableTitle').textContent = '🏆 기사별 누적 실적 순위 (행 클릭 시 개인 추이 그래프 보기)';
           document.getElementById('rankTableWrap').innerHTML = !entities.length
             ? '<div class="empty-box">기사별 실적 데이터가 없습니다.</div>'
-            : '<table><thead><tr><th>순위</th><th>기사명</th><th>건수</th><th>순수익</th><th>수수료</th><th>거리</th><th>실수행/근무</th><th>가동률</th><th>실수행시급</th><th>원/km</th></tr></thead><tbody>' +
+            : '<table><thead><tr><th>순위</th><th data-sort="name">기사명 ↕</th><th data-sort="count">건수 ↕</th><th data-sort="netProfit">순수익 ↕</th><th data-sort="riderFee">수수료 ↕</th><th data-sort="totalKm">거리 ↕</th><th data-sort="activeMin">실수행/근무 ↕</th><th data-sort="utilPct">가동률 ↕</th><th data-sort="activeHourly">실수행시급 ↕</th><th data-sort="wonPerKm">원/km ↕</th></tr></thead><tbody>' +
               entities.map(function (e, i) {
                 return '<tr class="clickable-row' + (scopeMode === 'RIDER' && selectedEntity === e.name ? ' is-selected-row' : '') + '" data-ent="' + esc(e.name) + '">' +
                   '<td>' + (i + 1) + '</td><td><strong>' + (e.isManager ? '👑 ' : '') + esc(e.name) + '</strong></td><td>' + e.count + '건</td>' +
@@ -1550,6 +1599,21 @@
                   '<td>' + e.wonPerKm.toLocaleString() + '원</td></tr>';
               }).join('') + '</tbody></table>';
         }
+
+        document.querySelectorAll('#rankTableWrap th[data-sort]').forEach(function (th) {
+          th.style.cursor = 'pointer';
+          th.addEventListener('click', function () {
+            const sk = th.getAttribute('data-sort') || '';
+            if (!sk) return;
+            if (sortColKey === sk) {
+              sortAsc = !sortAsc;
+            } else {
+              sortColKey = sk;
+              sortAsc = (sk === 'name');
+            }
+            renderAnalyticsTab();
+          });
+        });
 
         document.querySelectorAll('#rankTableWrap tr.clickable-row[data-ent]').forEach(function (tr) {
           tr.addEventListener('click', function () {
@@ -1709,17 +1773,32 @@
       // =====================================================================
       // TAB 3: 학습 단가 · QTA · 기사 속도 렌더링
       // =====================================================================
+      function isOperatingHourTs(tsMs) {
+        if (!tsMs) return true;
+        const h = new Date(Number(tsMs)).getHours();
+        // 밤 12시(0시) ~ 아침 9시(8시59분) 제외 -> 운영시간내(09:00~23:59)만 인정
+        return h >= 9 && h <= 23;
+      }
+
       function renderLearnTab() {
-        const q = (document.getElementById('learnSearchInp').value || '').trim().toLowerCase();
+        const qRider = String((document.getElementById('learnSearchRiderInp') && document.getElementById('learnSearchRiderInp').value) || '').trim().toLowerCase();
+        const qStore = String((document.getElementById('learnSearchStoreInp') && document.getElementById('learnSearchStoreInp').value) || '').trim().toLowerCase();
+
+        function matchBothSearch(riderText, storeText) {
+          const rOk = !qRider || String(riderText || '').toLowerCase().indexOf(qRider) !== -1;
+          const sOk = !qStore || String(storeText || '').toLowerCase().indexOf(qStore) !== -1;
+          return rOk && sOk;
+        }
+
         const faresMap = (drivePayload && drivePayload.learnedFares) || {};
         const fareList = Object.keys(faresMap).map(function (k) { return faresMap[k]; }).filter(function (f) {
           if (!f) return false;
-          if (!q) return true;
-          return (String(f.originKey || '') + ' ' + String(f.destRoadAddr || '')).toLowerCase().indexOf(q) !== -1;
+          const sText = String(f.originKey || '') + ' ' + String(f.destRoadAddr || '') + ' ' + String(f.storeSample || '');
+          return matchBothSearch('', sText);
         }).sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
 
         document.getElementById('learnedFaresTable').innerHTML = !fareList.length
-          ? '<div class="empty-box">학습된 미지정블록 단가가 없습니다.</div>'
+          ? '<div class="empty-box">조건에 맞는 학습 단가가 없습니다.</div>'
           : '<table><thead><tr><th>출발지</th><th>도착지</th><th>학습금액</th><th>횟수</th></tr></thead><tbody>' +
             fareList.slice(0, 60).map(function (f) {
               return '<tr><td><strong>' + esc(f.originKey || '-') + '</strong></td><td>' + esc(f.destRoadAddr || '-') + '</td>' +
@@ -1729,29 +1808,32 @@
         const prepMap = (drivePayload && drivePayload.storePrep) || {};
         const prepList = Object.keys(prepMap).map(function (k) { return prepMap[k]; }).filter(function (s) {
           if (!s) return false;
-          if (!q) return true;
-          return String(s.store || '').toLowerCase().indexOf(q) !== -1;
-        }).sort(function (a, b) { return (b.earlyMin || 0) - (a.earlyMin || 0); }).slice(0, 25);
+          return matchBothSearch('', s.store || '');
+        }).sort(function (a, b) { return (b.earlyMin || 0) - (a.earlyMin || 0); }).slice(0, 30);
 
         const perfMap = (drivePayload && drivePayload.riderPerf) || {};
         const perfList = Object.keys(perfMap).map(function (k) { return perfMap[k]; }).filter(function (r) {
           if (!r) return false;
-          if (!q) return true;
-          return String(r.rider || '').toLowerCase().indexOf(q) !== -1;
-        }).slice(0, 25);
+          return matchBothSearch(r.rider || '', '');
+        }).slice(0, 30);
 
-        let html = '<div style="font-size:12px;font-weight:800;color:#0369a1;margin-bottom:4px;">🏪 상점별 조기출고 학습 (' + prepList.length + '곳)</div>';
+        let html = '<div style="font-size:12px;font-weight:800;color:#0369a1;margin-bottom:4px;">🏪 상점별 QTA (0분 기준 · 요청/출고 속도)</div>';
         html += !prepList.length
-          ? '<div class="empty-box" style="padding:10px;">상점 QTA 학습 데이터 없음</div>'
-          : '<div class="table-wrap" style="margin-bottom:10px;"><table><thead><tr><th>상점명</th><th>조기출고</th><th>배차→픽업</th><th>표본</th></tr></thead><tbody>' +
+          ? '<div class="empty-box" style="padding:10px;">조건에 맞는 상점 QTA 데이터가 없습니다.</div>'
+          : '<div class="table-wrap" style="margin-bottom:10px;"><table><thead><tr><th>상점명</th><th>0분 기준 QTA</th><th>요청→출고</th><th>표본</th></tr></thead><tbody>' +
             prepList.map(function (s) {
-              return '<tr><td><strong>' + esc(s.store) + '</strong></td><td style="color:#059669;font-weight:800;">+' + (s.earlyMin || 0) + '분</td>' +
-                '<td>' + (s.avgDspToPkpMin || 0) + '분</td><td>' + ((s.samples && s.samples.length) || 0) + '건</td></tr>';
+              const qta0 = Number(s.avgDspToPkpMin || 0);
+              const early0 = Number(s.earlyMin || 0);
+              const qta0Label = qta0 <= 8
+                ? ('0분기준 빠름 (' + qta0 + '분 · 조기+' + early0 + '분)')
+                : (qta0 >= 14 ? ('0분기준 늦음 (' + qta0 + '분)') : ('0분기준 보통 (' + qta0 + '분)'));
+              return '<tr><td><strong>' + esc(s.store) + '</strong></td><td style="color:#059669;font-weight:800;">' + esc(qta0Label) + '</td>' +
+                '<td>' + qta0 + '분</td><td>' + ((s.samples && s.samples.length) || 0) + '건</td></tr>';
             }).join('') + '</tbody></table></div>';
 
         html += '<div style="font-size:12px;font-weight:800;color:#1e3a8a;margin-bottom:4px;">🏍️ 기사별 속도배율 학습 (' + perfList.length + '명)</div>';
         html += !perfList.length
-          ? '<div class="empty-box" style="padding:10px;">기사 속도 학습 데이터 없음</div>'
+          ? '<div class="empty-box" style="padding:10px;">조건에 맞는 기사 속도 데이터가 없습니다.</div>'
           : '<div class="table-wrap"><table><thead><tr><th>기사명</th><th>속도배율</th><th>동시한도</th></tr></thead><tbody>' +
             perfList.map(function (r) {
               const sf = Number(r.speedFactor || 1.0);
@@ -1768,7 +1850,6 @@
             const dLate = Number(r.dropLateCount || 0);
             const badDispatch = Number(r.badDispatchCount || r.aggressiveCount || 0);
             const sf = Number(r.speedFactor || 1.0);
-            // 장거리 이동 보정: 속도배율이 1.08 이하면 장거리·동선 보정으로 상습지연 점수 경감
             const distComp = sf <= 1.08 ? 0.72 : 1.0;
             const habitScore = Math.round(((pLate * 1.2 + dLate * 1.4) * distComp) * 10) / 10;
             const habitBadge = habitScore >= 5
@@ -1780,7 +1861,7 @@
           }).sort(function (a, b) { return b.habitScore - a.habitScore; });
 
           rHabitEl.innerHTML = !rRows.length
-            ? '<div class="empty-box">기사 지연/똥콜 데이터가 없습니다.</div>'
+            ? '<div class="empty-box">조건에 맞는 기사 지연/똥콜 데이터가 없습니다.</div>'
             : '<table><thead><tr><th>기사명</th><th>늦은픽업</th><th>늦은배달</th><th>똥콜처리</th><th>상습지연(장거리보정)</th></tr></thead><tbody>' +
               rRows.slice(0, 30).map(function (x) {
                 return '<tr><td><strong>' + esc(x.name) + '</strong></td><td>' + x.pLate + '건</td><td>' + x.dLate + '건</td>' +
@@ -1788,36 +1869,49 @@
               }).join('') + '</tbody></table>';
         }
 
-        // 4) 상점별 QTA·늦은출고 & 자체배달 취소비율(일시/복사/오류 취소 제외) 표 렌더링
+        // 4) 상점별 QTA(0분 기준) & 자체배달 취소비율(운영시간내 09:00~23:59 기준)
         const sTableEl = document.getElementById('storeQtaSelfTable');
         if (sTableEl) {
           const convMap = (drivePayload && drivePayload.storeRcvConv) || {};
           const sRows = prepList.map(function (s) {
             const cRec = convMap[s.store] || {};
-            const selfDrops = Number(cRec.dropped || 0);
+            const opOk = isOperatingHourTs(cRec.updatedAt);
+            const selfDrops = opOk ? Number(cRec.dropped || 0) : 0;
             const convs = Number(cRec.converted || 0);
             const denom = selfDrops + convs;
             const cancelRate = denom >= 3 ? Math.round((selfDrops / denom) * 100) : 0;
             const isSelfHeavy = denom >= 3 && cancelRate >= 35;
             const qtaVal = Number(s.avgDspToPkpMin || 0);
-            const latePrepFlag = qtaVal >= 14 ? '<span class="pill pill-urgent">늦은출고 (' + qtaVal + '분)</span>' : '<span class="pill pill-ok">' + qtaVal + '분</span>';
+            const latePrepFlag = qtaVal >= 14
+              ? '<span class="pill pill-urgent">0분기준 늦은출고 (' + qtaVal + '분)</span>'
+              : (qtaVal <= 8 ? ('<span class="pill pill-ok">0분기준 빠름 (' + qtaVal + '분)</span>') : ('<span class="pill pill-info">0분기준 ' + qtaVal + '분</span>'));
             const selfBadge = isSelfHeavy
-              ? '<span class="pill pill-warn">자체많음 ' + cancelRate + '% (' + selfDrops + '/' + denom + ')</span>'
-              : '<span class="pill pill-info">' + (denom >= 3 ? (cancelRate + '%') : '일시/표본부족') + '</span>';
+              ? '<span class="pill pill-warn">운영시간내 자체 ' + cancelRate + '% (' + selfDrops + '/' + denom + ')</span>'
+              : '<span class="pill pill-info">' + (denom >= 3 ? ('운영시간내 ' + cancelRate + '%') : '운영시간내 표본부족') + '</span>';
             return {
               store: s.store, qtaVal: qtaVal, latePrepFlag: latePrepFlag, selfBadge: selfBadge, cancelRate: cancelRate
             };
           }).sort(function (a, b) { return (b.cancelRate - a.cancelRate) || (b.qtaVal - a.qtaVal); });
 
           sTableEl.innerHTML = !sRows.length
-            ? '<div class="empty-box">상점 QTA 및 자체배달 취소 데이터가 없습니다.</div>'
-            : '<table><thead><tr><th>상점명</th><th>QTA / 출고속도</th><th>자체배달 취소비율(예외제외)</th></tr></thead><tbody>' +
+            ? '<div class="empty-box">조건에 맞는 상점 QTA/자체배달 데이터가 없습니다.</div>'
+            : '<table><thead><tr><th>상점명</th><th>QTA (0분 기준)</th><th>자체배달 취소비율(운영시간내)</th></tr></thead><tbody>' +
               sRows.slice(0, 30).map(function (x) {
                 return '<tr><td><strong>' + esc(x.store) + '</strong></td><td>' + x.latePrepFlag + '</td><td>' + x.selfBadge + '</td></tr>';
               }).join('') + '</tbody></table>';
         }
       }
-      document.getElementById('learnSearchInp').addEventListener('input', renderLearnTab);
+      const lRiderInp = document.getElementById('learnSearchRiderInp');
+      const lStoreInp = document.getElementById('learnSearchStoreInp');
+      if (lRiderInp) lRiderInp.addEventListener('input', renderLearnTab);
+      if (lStoreInp) lStoreInp.addEventListener('input', renderLearnTab);
+      const eSearchInp = document.getElementById('entitySearchInp');
+      if (eSearchInp) {
+        eSearchInp.addEventListener('input', function () {
+          entitySearchQuery = eSearchInp.value || '';
+          renderAnalyticsTab();
+        });
+      }
 
       // =====================================================================
       // TAB 4: 관리자 계정 승인/제한 관리
