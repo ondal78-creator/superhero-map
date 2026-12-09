@@ -1815,10 +1815,19 @@
         const alertsEl = document.getElementById('liveAlertsList');
 
         if (!snap) {
-          clockEl.textContent = 'PC 스냅샷 대기';
-          kpiEl.innerHTML = '';
-          ridersEl.innerHTML = '<div class="empty-box">사무실 PC 확장 프로그램이 구글 드라이브에 동기화하면 실시간 배차·기사·경보 현황이 여기에 표시됩니다.</div>';
-          alertsEl.innerHTML = '';
+          if (clockEl) clockEl.textContent = 'PC 스냅샷 대기 (드라이브 동기화 확인)';
+          if (kpiEl) {
+            kpiEl.innerHTML =
+              '<div class="kpi-box"><div class="kpi-lbl">진행 중 콜 (우리🪶)</div><div class="kpi-val">-</div><div class="kpi-sub">스냅샷 대기 중</div></div>' +
+              '<div class="kpi-box"><div class="kpi-lbl">금일 누적 완료</div><div class="kpi-val">-</div><div class="kpi-sub">스냅샷 대기 중</div></div>' +
+              '<div class="kpi-box"><div class="kpi-lbl">활동 기사 현황</div><div class="kpi-val">-</div><div class="kpi-sub">스냅샷 대기 중</div></div>';
+          }
+          if (ridersEl) ridersEl.innerHTML = '<div class="empty-box">사무실 PC 확장 프로그램이 구글 드라이브에 동기화하면 실시간 배차·기사·경보 현황이 여기에 표시됩니다.</div>';
+          if (alertsEl) alertsEl.innerHTML = '<div class="empty-box">현재 표시할 관제 경보가 없습니다.</div>';
+          const mapBoxInit = document.getElementById('liveMapCanvas');
+          if (mapBoxInit && !mapBoxInit.innerHTML.trim()) {
+            mapBoxInit.innerHTML = '<div class="empty-box">관제 스냅샷 수신 시 실시간 권역 및 기사 위치가 표시됩니다.</div>';
+          }
           return;
         }
 
@@ -2284,10 +2293,7 @@
         } catch (e) {}
 
         if (!apiKey) {
-          appendBotMsg('Gemini API 키가 아직 입력되지 않았습니다. 아래 [🔑 Gemini API Key] 칸에 키를 입력하고 [키 저장]을 누른 뒤 다시 질문해 주세요.
-
-[현재 요약]
-' + buildContextSummary());
+          appendBotMsg('Gemini API 키가 아직 입력되지 않았습니다. 아래 [🔑 Gemini API Key] 칸에 키를 입력하고 [키 저장]을 누른 뒤 다시 질문해 주세요.\n\n[현재 요약]\n' + buildContextSummary());
           return;
         }
 
@@ -2295,10 +2301,8 @@
         const pendingEl = logEl && logEl.lastElementChild;
 
         const promptText =
-          '당신은 배달 관제 및 기사 수익 보호를 돕는 시니어 운영 비서입니다. 간결하고 명확하게 한국어로 답하세요.
-' +
-          '현재 관제 요약: ' + buildContextSummary() + '
-' +
+          '당신은 배달 관제 및 기사 수익 보호를 돕는 시니어 운영 비서입니다. 간결하고 명확하게 한국어로 답하세요.\n' +
+          '현재 관제 요약: ' + buildContextSummary() + '\n' +
           '질문: ' + q;
 
         try {
