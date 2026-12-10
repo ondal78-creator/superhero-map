@@ -1094,7 +1094,7 @@
       }
 
       const SH_WEB_SALT = 'SH_AUTH_2026_DJJ_VAULT';
-      const MASTER_HASH = 'e007dea9d935a408797f6c7be218453862523b504184bdfbfa5ec097ba5d0175';
+      const MASTER_HASH = 'dffbe21ca924f90879565375b140e950a89de537bfd6493e422e3a1c93344f8';
       const ZERO_HASH = '4c1d9d1cf3acd7b6bdc07c756f2d97e0795ebcaf9c3cca62224bb6f1f8f01cec';
 
       async function sha256Client(plain) {
@@ -2548,7 +2548,7 @@
           const u = new URL(baseUrl);
           u.searchParams.set('appkey', jsKey);
           u.searchParams.set('region', regionName);
-          u.searchParams.set('v', '4.49.29');
+          u.searchParams.set('v', '4.49.30');
           fullSrc = u.toString();
         } catch (e) { return; }
 
