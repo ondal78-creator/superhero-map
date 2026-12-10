@@ -438,6 +438,47 @@
       color: #475569;
     }
 
+  
+    .sub-modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .sub-modal-backdrop.open { display: flex; }
+    .sub-modal-box {
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 18px 18px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+    }
+    .perm-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      margin: 8px 0 10px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .perm-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
   </style>
 </head>
 <body>
@@ -523,6 +564,7 @@
         <div id="hdrSyncMeta" class="sync-meta">구글 드라이브 동기화 대기 중...</div>
       </div>
       <div class="hdr-actions">
+        <button id="btnSubManagerModal" class="btn-amber" type="button" style="display:none;" title="지사 하위 관리자 계정(최대 3개) 및 노출 항목 설정">👥 하위관리자</button>
         <button id="btnRefreshNow" class="btn-green" type="button">🔄 최신 동기화</button>
         <button id="btnCopyMagicLink" class="btn-primary" type="button" title="웹앱 주소가 포함된 원클릭 접속 링크 복사">🔗 폰 접속링크 복사</button>
         <button id="btnLogout" class="btn-danger" type="button">로그아웃</button>
@@ -559,13 +601,13 @@
         <div id="liveKpiGrid" class="kpi-grid"></div>
 
         <!-- 1단(최상단): 관제 경보 · 부릉 연동 요약 -->
-        <div class="chart-card" style="margin-bottom:10px;">
+        <div id="liveAlertsCard" class="chart-card" style="margin-bottom:10px;">
           <div class="chart-hdr"><span>🚨 관제 경보 · 부릉 연동 요약</span></div>
           <div id="liveAlertsList"></div>
         </div>
 
         <!-- 2단(중단): 실시간 관제 지도 -->
-        <div class="chart-card" style="margin-bottom:10px;">
+        <div id="liveMapCard" class="chart-card" style="margin-bottom:10px;">
           <div class="chart-hdr">
             <span>🗺️ 실시간 관제 지도</span>
             <span id="liveMapZoneBadge" class="pill pill-info">관할 권역 스냅샷</span>
@@ -574,7 +616,7 @@
         </div>
 
         <!-- 3단(하단): 수행 중 기사 · 관리자 현황 -->
-        <div class="chart-card">
+        <div id="liveRidersCard" class="chart-card">
           <div class="chart-hdr"><span>🏍️ 수행 중 기사 · 관리자 현황</span></div>
           <div id="liveRidersList"></div>
         </div>
@@ -676,19 +718,61 @@
           </div>
         </div>
 
+        <!-- 시간대별 QTA(7일 vs 오늘·균일성) & 기사 시간대별 ETA·일별 수행능력 그래프 -->
         <div class="charts-grid">
           <div class="chart-card">
-            <div class="chart-hdr"><span>🏍️ 기사별 늦은픽업·늦은배달·똥콜·상습지연 (장거리 보정)</span></div>
-            <div id="riderDelayHabitTable" class="table-wrap"></div>
+            <div class="chart-hdr">
+              <span>📊 상점 시간대별 QTA (최근 7일 vs 오늘 변동 · 균일성)</span>
+              <select id="learnChartStoreSel" style="max-width:170px;padding:3px 6px;font-size:11.5px;"></select>
+            </div>
+            <div id="storeQtaBucketChartBox"></div>
+            <div id="storeQtaInsightNote" style="font-size:11.5px;margin-top:6px;padding:6px 8px;border-radius:7px;background:#f8fafc;border:1px solid #e2e8f0;color:#334155;"></div>
           </div>
           <div class="chart-card">
-            <div class="chart-hdr"><span>🏪 상점별 QTA · 늦은출고 &amp; 자체배달 취소비율</span></div>
-            <div id="storeQtaSelfTable" class="table-wrap"></div>
+            <div class="chart-hdr">
+              <span>📈 기사 시간대별 속도(ETA) &amp; 일별 수행능력 추이</span>
+              <select id="learnChartRiderSel" style="max-width:170px;padding:3px 6px;font-size:11.5px;"></select>
+            </div>
+            <div id="riderEtaTrendChartBox"></div>
+            <div id="riderDrivingCommentBox" style="font-size:11.5px;margin-top:6px;padding:6px 8px;border-radius:7px;background:#f8fafc;border:1px solid #e2e8f0;color:#334155;"></div>
+          </div>
+        </div>
+
+        <!-- 기사별 24시간 근무 패턴 막대 그래프 (수행 + 앱 켜짐 조합) & CSV 추출 -->
+        <div class="chart-card" style="margin-bottom:12px;">
+          <div class="chart-hdr" style="flex-wrap:wrap;gap:6px;">
+            <span>🕒 기사별 24시간 근무 패턴 막대 그래프 (수행 + 앱켜짐 조합)</span>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              <select id="learnWorkHourRiderSel" style="max-width:170px;padding:3px 6px;font-size:11.5px;"></select>
+              <button id="btnExportRiderWorkHoursCsv" class="btn-primary" type="button" style="padding:4px 9px;font-size:11.5px;">📥 근무시간 CSV 뽑기</button>
+            </div>
+          </div>
+          <div id="riderWorkHours24ChartBox"></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-top:6px;padding:6px 9px;border-radius:7px;background:#f8fafc;border:1px solid #e2e8f0;font-size:11.5px;">
+            <div id="riderWorkHours24Summary" style="color:#0f172a;font-weight:700;">기사를 선택하면 주 근무 시간대와 시간별 강도가 표시됩니다.</div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:10.5px;color:#475569;">
+              <span><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#1e293b;margin-right:3px;vertical-align:middle;"></i>미근무</span>
+              <span><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#60a5fa;margin-right:3px;vertical-align:middle;"></i>적음/켜짐</span>
+              <span><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#facc15;margin-right:3px;vertical-align:middle;"></i>보통</span>
+              <span><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#f97316;margin-right:3px;vertical-align:middle;"></i>많음</span>
+              <span><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#dc2626;margin-right:3px;vertical-align:middle;"></i>핵심피크</span>
+            </div>
           </div>
         </div>
 
         <div class="charts-grid">
           <div class="chart-card">
+            <div class="chart-hdr"><span>🏍️ 기사별 지연·똥콜·운전성향 &amp; 주 근무시간 (행 클릭 시 위 그래프 보기)</span></div>
+            <div id="riderDelayHabitTable" class="table-wrap"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-hdr"><span>🏪 상점별 QTA(7일/오늘변동/균일성) &amp; 자체배달 (행 클릭 시 그래프)</span></div>
+            <div id="storeQtaSelfTable" class="table-wrap"></div>
+          </div>
+        </div>
+
+        <div class="charts-grid">
+          <div id="learnedFaresCard" class="chart-card">
             <div class="chart-hdr"><span>📍 출발지·도착지 학습 단가</span></div>
             <div id="learnedFaresTable" class="table-wrap"></div>
           </div>
@@ -702,6 +786,44 @@
 
     <!-- TAB 4: 계정 관리 & 드라이브 연동 설정 -->
     </div>
+
+
+  <!-- 지사 하위 관리자(서브계정) 관리 모달 -->
+  <div id="subManagerModal" class="sub-modal-backdrop" aria-hidden="true">
+    <div class="sub-modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #e2e8f0;">
+        <div>
+          <strong style="font-size:15px;color:#1e3a8a;">👥 지사 하위 관리자 계정 관리 (최대 3개)</strong>
+          <div style="font-size:11px;color:#475569;margin-top:2px;">금액·수익·수수료 등 민감 정보는 자동 차단되며, 체크한 항목만 하위 관리자에게 표시됩니다.</div>
+        </div>
+        <button id="btnCloseSubModal" type="button" style="padding:4px 9px;">✕ 닫기</button>
+      </div>
+
+      <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:9px;padding:10px 12px;margin-bottom:12px;">
+        <div style="font-size:12.5px;font-weight:800;color:#1e40af;margin-bottom:8px;">➕ 새 하위 관리자 추가</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:6px;">
+          <input id="subNewIdInp" type="text" placeholder="아이디 (중복불가)" />
+          <input id="subNewPwInp" type="password" placeholder="비밀번호 (4자 이상)" />
+          <input id="subNewNameInp" type="text" placeholder="이름/직함 (예: 야간팀장)" />
+        </div>
+        <div style="font-size:11.5px;font-weight:800;color:#334155;margin-top:6px;">표시 허용 항목 선택:</div>
+        <div class="perm-grid">
+          <label class="perm-item"><input id="subPermAlerts" type="checkbox" checked /> 🚨 관제 경보 · 부릉 요약</label>
+          <label class="perm-item"><input id="subPermMap" type="checkbox" checked /> 🗺️ 실시간 관제 지도</label>
+          <label class="perm-item"><input id="subPermRiders" type="checkbox" checked /> 🏍️ 활동 기사 현황</label>
+          <label class="perm-item"><input id="subPermGemini" type="checkbox" checked /> 🤖 제미나이 관제 채팅</label>
+          <label class="perm-item"><input id="subPermTendency" type="checkbox" /> 🎯 기사·가게 성향(금액제외)</label>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <span id="subMgrFeedback" style="font-size:11.5px;font-weight:700;color:#0369a1;"></span>
+          <button id="btnCreateSubUser" class="btn-primary" type="button">하위 아이디 생성</button>
+        </div>
+      </div>
+
+      <div style="font-size:12.5px;font-weight:800;color:#0f172a;margin-bottom:6px;">📋 등록된 하위 관리자 목록 (<span id="subMgrCountBadge">0</span>/3)</div>
+      <div id="subMgrListWrap" class="table-wrap"></div>
+    </div>
+  </div>
 
   <script>
     (function () {
@@ -959,6 +1081,7 @@
               sessionToken: loginJson.sessionToken,
               role: (loginJson.user && loginJson.user.role) || currentSession.role || 'USER',
               name: (loginJson.user && loginJson.user.name) || currentSession.name || currentSession.id,
+              permissions: (loginJson.user && loginJson.user.permissions) || currentSession.permissions || null,
               loggedAt: Date.now()
             });
             saveSession(currentSession);
@@ -1154,6 +1277,7 @@
           name: uObj.name || uObj.id,
           branch: resolvedBranch,
           role: uObj.role || 'USER',
+          permissions: uObj.permissions || null,
           pwHash: upwHash,
           sessionToken: serverToken,
           autoLogin: autoChk,
@@ -1231,20 +1355,237 @@
         }
         document.getElementById('hdrUserBadge').textContent =
           (isAdm ? '👑 ' : '👤 ') + currentSession.name;
-        document.getElementById('setBranchInp').value = cfg.branch || '';
-        document.getElementById('adminUserManageCard').style.display = isAdm ? 'block' : 'none';
+        const setBrEl = document.getElementById('setBranchInp');
+        if (setBrEl) setBrEl.value = cfg.branch || '';
+        const admCardEl = document.getElementById('adminUserManageCard');
+        if (admCardEl) admCardEl.style.display = isAdm ? 'block' : 'none';
         const magicBtn1 = document.getElementById('btnCopyMagicLink');
         const magicBtn2 = document.getElementById('btnCopyMagicLink2');
         if (magicBtn1) magicBtn1.style.display = isAdm ? 'inline-block' : 'none';
         if (magicBtn2) magicBtn2.style.display = isAdm ? 'inline-block' : 'none';
 
+        const isSub = currentSession && currentSession.role === 'SUB_MANAGER';
+        const subMgrBtn = document.getElementById('btnSubManagerModal');
+        if (subMgrBtn) subMgrBtn.style.display = isSub ? 'none' : 'inline-block';
+        applySubManagerPermissionsUi();
+
         const updStr = drivePayload.updatedAt
           ? new Date(drivePayload.updatedAt).toLocaleString()
           : '저장된 캐시 없음';
         document.getElementById('hdrSyncMeta').textContent =
-          (cfg.webhookUrl ? ('드라이브 연동됨 · PC 최종저장: ' + updStr) : '⚠️ 드라이브 URL 미설정 (설정 탭에서 연결)') + (syncNote || '');
+          (cfg.webhookUrl ? ('드라이브 연동됨 · PC 최종저장: ' + updStr) : '⚠️ 드라이브 URL 미설정') + (isSub ? ' · 🔒 하위관리자 모드(민감정보 차단)' : '') + (syncNote || '');
 
         renderAllDashboardTabs();
+      }
+
+      function getActiveSubPermissions() {
+        const defP = { alerts: true, map: true, riders: true, gemini: true, tendency: false };
+        if (!currentSession || currentSession.role !== 'SUB_MANAGER') {
+          return { alerts: true, map: true, riders: true, gemini: true, tendency: true };
+        }
+        const p = (currentSession && currentSession.permissions) || (drivePayload && drivePayload.userPermissions) || defP;
+        return {
+          alerts: p.alerts !== false,
+          map: p.map !== false,
+          riders: p.riders !== false,
+          gemini: p.gemini !== false,
+          tendency: Boolean(p.tendency)
+        };
+      }
+
+      function applySubManagerPermissionsUi() {
+        const isSub = Boolean(currentSession && currentSession.role === 'SUB_MANAGER');
+        const perms = getActiveSubPermissions();
+
+        const navAnalytics = document.querySelector('.nav-btn[data-nav="analytics"]');
+        const paneAnalytics = document.getElementById('pane-analytics');
+        const navLearn = document.querySelector('.nav-btn[data-nav="learn"]');
+        const paneLearn = document.getElementById('pane-learn');
+        const navBar = document.querySelector('.nav-bar');
+
+        if (navAnalytics) navAnalytics.style.display = isSub ? 'none' : '';
+        if (isSub && paneAnalytics) paneAnalytics.classList.remove('active');
+
+        if (navLearn) navLearn.style.display = (!isSub || perms.tendency) ? '' : 'none';
+        if (isSub && !perms.tendency && paneLearn) paneLearn.classList.remove('active');
+
+        if (navBar) {
+          const visibleTabs = (!isSub) ? 3 : (perms.tendency ? 2 : 1);
+          navBar.style.gridTemplateColumns = 'repeat(' + visibleTabs + ', 1fr)';
+        }
+
+        const alertsCard = document.getElementById('liveAlertsCard');
+        const mapCard = document.getElementById('liveMapCard');
+        const ridersCard = document.getElementById('liveRidersCard');
+        const faresCard = document.getElementById('learnedFaresCard');
+        const chatDock = document.getElementById('geminiChatDock');
+
+        if (alertsCard) alertsCard.style.display = perms.alerts ? '' : 'none';
+        if (mapCard) mapCard.style.display = perms.map ? '' : 'none';
+        if (ridersCard) ridersCard.style.display = perms.riders ? '' : 'none';
+        if (faresCard) faresCard.style.display = isSub ? 'none' : '';
+        if (chatDock) chatDock.style.display = perms.gemini ? '' : 'none';
+
+        if (isSub) {
+          const navLive = document.querySelector('.nav-btn[data-nav="live"]');
+          const paneLive = document.getElementById('pane-live');
+          if (navLive && paneLive && !paneLive.classList.contains('active') && (!perms.tendency || !paneLearn || !paneLearn.classList.contains('active'))) {
+            document.querySelectorAll('.nav-btn').forEach(function (b) { b.classList.toggle('active', b === navLive); });
+            document.querySelectorAll('.tab-pane').forEach(function (p) { p.classList.toggle('active', p === paneLive); });
+          }
+        }
+      }
+
+      async function callManageSubUsers(subAction, payloadObj) {
+        const cfg = loadCfg();
+        if (!cfg.webhookUrl) return { ok: false, error: '드라이브 URL 미설정' };
+        try {
+          const resp = await fetch(cfg.webhookUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(Object.assign({
+              action: 'manage_sub_users',
+              subAction: subAction,
+              branch: cfg.branch || (currentSession && currentSession.branch) || '동진주',
+              token: (currentSession && currentSession.sessionToken) || ''
+            }, payloadObj || {}))
+          });
+          const json = await resp.json();
+          if (json && json.ok && Array.isArray(json.subUsers)) {
+            const allU = getEffectiveUsersList(drivePayload).filter(function (u) {
+              return !(u && u.role === 'SUB_MANAGER' && u.branch === (cfg.branch || '동진주'));
+            });
+            drivePayload.authUsers = allU.concat(json.subUsers);
+            saveCachedDrivePayload(drivePayload);
+          }
+          return json || { ok: false, error: '응답 없음' };
+        } catch (err) {
+          return { ok: false, error: err && err.message ? err.message : '요청 실패' };
+        }
+      }
+
+      function renderSubManagerList() {
+        const wrap = document.getElementById('subMgrListWrap');
+        const cntEl = document.getElementById('subMgrCountBadge');
+        if (!wrap) return;
+        const cfg = loadCfg();
+        const myBr = cfg.branch || (currentSession && currentSession.branch) || '동진주';
+        const allUsers = getEffectiveUsersList(drivePayload);
+        const subs = allUsers.filter(function (u) {
+          return u && u.role === 'SUB_MANAGER' && (!u.branch || u.branch === myBr);
+        });
+        if (cntEl) cntEl.textContent = String(subs.length);
+        if (!subs.length) {
+          wrap.innerHTML = '<div class="empty-box" style="padding:14px;">등록된 하위 관리자가 없습니다. 위에서 최대 3개까지 생성할 수 있습니다.</div>';
+          return;
+        }
+        wrap.innerHTML = '<table><thead><tr><th>아이디</th><th>이름</th><th>허용 항목 (체크 변경 후 저장)</th><th>관리</th></tr></thead><tbody>' +
+          subs.map(function (u) {
+            const p = u.permissions || { alerts: true, map: true, riders: true, gemini: true, tendency: false };
+            return '<tr>' +
+              '<td><strong>' + esc(u.id) + '</strong></td>' +
+              '<td>' + esc(u.name || '-') + '</td>' +
+              '<td>' +
+                '<label style="margin-right:6px;"><input type="checkbox" class="sub-edit-chk" data-uid="' + esc(u.id) + '" data-perm="alerts"' + (p.alerts !== false ? ' checked' : '') + ' />경보</label>' +
+                '<label style="margin-right:6px;"><input type="checkbox" class="sub-edit-chk" data-uid="' + esc(u.id) + '" data-perm="map"' + (p.map !== false ? ' checked' : '') + ' />지도</label>' +
+                '<label style="margin-right:6px;"><input type="checkbox" class="sub-edit-chk" data-uid="' + esc(u.id) + '" data-perm="riders"' + (p.riders !== false ? ' checked' : '') + ' />기사</label>' +
+                '<label style="margin-right:6px;"><input type="checkbox" class="sub-edit-chk" data-uid="' + esc(u.id) + '" data-perm="gemini"' + (p.gemini !== false ? ' checked' : '') + ' />채팅</label>' +
+                '<label><input type="checkbox" class="sub-edit-chk" data-uid="' + esc(u.id) + '" data-perm="tendency"' + (p.tendency ? ' checked' : '') + ' />성향</label>' +
+              '</td>' +
+              '<td>' +
+                '<button type="button" class="btn-green btn-save-sub-perm" data-uid="' + esc(u.id) + '" style="padding:3px 7px;font-size:11px;">저장</button> ' +
+                '<button type="button" class="btn-danger btn-del-sub-user" data-uid="' + esc(u.id) + '" style="padding:3px 7px;font-size:11px;">삭제</button>' +
+              '</td>' +
+            '</tr>';
+          }).join('') + '</tbody></table>';
+
+        wrap.querySelectorAll('.btn-save-sub-perm').forEach(function (btn) {
+          btn.addEventListener('click', async function () {
+            const uid = btn.getAttribute('data-uid');
+            const perms = { alerts: false, map: false, riders: false, gemini: false, tendency: false };
+            wrap.querySelectorAll('.sub-edit-chk[data-uid="' + uid + '"]').forEach(function (chk) {
+              perms[chk.getAttribute('data-perm')] = Boolean(chk.checked);
+            });
+            const fb = document.getElementById('subMgrFeedback');
+            btn.disabled = true;
+            const res = await callManageSubUsers('update', { id: uid, permissions: perms });
+            btn.disabled = false;
+            if (fb) {
+              fb.style.color = res.ok ? '#059669' : '#dc2626';
+              fb.textContent = res.ok ? ('✅ [' + uid + '] 권한이 저장되었습니다.') : ('오류: ' + (res.error || '저장 실패'));
+            }
+            if (res.ok) renderSubManagerList();
+          });
+        });
+
+        wrap.querySelectorAll('.btn-del-sub-user').forEach(function (btn) {
+          btn.addEventListener('click', async function () {
+            const uid = btn.getAttribute('data-uid');
+            if (!window.confirm('하위 관리자 [' + uid + '] 계정을 삭제하시겠습니까?')) return;
+            const fb = document.getElementById('subMgrFeedback');
+            btn.disabled = true;
+            const res = await callManageSubUsers('delete', { id: uid });
+            btn.disabled = false;
+            if (fb) {
+              fb.style.color = res.ok ? '#059669' : '#dc2626';
+              fb.textContent = res.ok ? ('🗑️ [' + uid + '] 계정이 삭제되었습니다.') : ('오류: ' + (res.error || '삭제 실패'));
+            }
+            if (res.ok) renderSubManagerList();
+          });
+        });
+      }
+
+      const openSubModalBtn = document.getElementById('btnSubManagerModal');
+      const closeSubModalBtn = document.getElementById('btnCloseSubModal');
+      const subModalEl = document.getElementById('subManagerModal');
+      if (openSubModalBtn && subModalEl) {
+        openSubModalBtn.addEventListener('click', function () {
+          subModalEl.classList.add('open');
+          subModalEl.setAttribute('aria-hidden', 'false');
+          const fb = document.getElementById('subMgrFeedback');
+          if (fb) fb.textContent = '';
+          renderSubManagerList();
+        });
+      }
+      if (closeSubModalBtn && subModalEl) {
+        closeSubModalBtn.addEventListener('click', function () {
+          subModalEl.classList.remove('open');
+          subModalEl.setAttribute('aria-hidden', 'true');
+        });
+      }
+      const createSubBtn = document.getElementById('btnCreateSubUser');
+      if (createSubBtn) {
+        createSubBtn.addEventListener('click', async function () {
+          const uid = String((document.getElementById('subNewIdInp') && document.getElementById('subNewIdInp').value) || '').trim();
+          const upw = String((document.getElementById('subNewPwInp') && document.getElementById('subNewPwInp').value) || '').trim();
+          const uname = String((document.getElementById('subNewNameInp') && document.getElementById('subNewNameInp').value) || '').trim();
+          const fb = document.getElementById('subMgrFeedback');
+          if (!uid || upw.length < 4) {
+            if (fb) { fb.style.color = '#dc2626'; fb.textContent = '아이디와 4자 이상의 비밀번호를 입력해 주세요.'; }
+            return;
+          }
+          const perms = {
+            alerts: Boolean(document.getElementById('subPermAlerts') && document.getElementById('subPermAlerts').checked),
+            map: Boolean(document.getElementById('subPermMap') && document.getElementById('subPermMap').checked),
+            riders: Boolean(document.getElementById('subPermRiders') && document.getElementById('subPermRiders').checked),
+            gemini: Boolean(document.getElementById('subPermGemini') && document.getElementById('subPermGemini').checked),
+            tendency: Boolean(document.getElementById('subPermTendency') && document.getElementById('subPermTendency').checked)
+          };
+          createSubBtn.disabled = true;
+          const pwHash = await sha256Client(upw);
+          const res = await callManageSubUsers('create', { id: uid, pwHash: pwHash, name: uname || uid, permissions: perms });
+          createSubBtn.disabled = false;
+          if (fb) {
+            fb.style.color = res.ok ? '#059669' : '#dc2626';
+            fb.textContent = res.ok ? ('✅ 하위 관리자 [' + uid + '] 생성 완료!') : ('⚠️ ' + (res.error || '생성 실패'));
+          }
+          if (res.ok) {
+            if (document.getElementById('subNewIdInp')) document.getElementById('subNewIdInp').value = '';
+            if (document.getElementById('subNewPwInp')) document.getElementById('subNewPwInp').value = '';
+            if (document.getElementById('subNewNameInp')) document.getElementById('subNewNameInp').value = '';
+            renderSubManagerList();
+          }
+        });
       }
 
       document.getElementById('btnLogout').addEventListener('click', function () {
@@ -1289,14 +1630,19 @@
           window.prompt('아래 링크를 복사해 사용하세요:', link);
         }
       }
-      document.getElementById('btnCopyMagicLink').addEventListener('click', copyMagicAccessLink);
-      document.getElementById('btnCopyMagicLink2').addEventListener('click', copyMagicAccessLink);
+      const copyMagicBtn1 = document.getElementById('btnCopyMagicLink');
+      if (copyMagicBtn1) copyMagicBtn1.addEventListener('click', copyMagicAccessLink);
+      const copyMagicBtn2 = document.getElementById('btnCopyMagicLink2');
+      if (copyMagicBtn2) copyMagicBtn2.addEventListener('click', copyMagicAccessLink);
 
-      document.getElementById('btnSaveDriveSettings').addEventListener('click', async function () {
-        const u = (document.getElementById('setUrlInp').value || '').trim();
-        const b = (document.getElementById('setBranchInp').value || '').trim() || '동진주';
+      const saveDriveBtn = document.getElementById('btnSaveDriveSettings');
+      if (saveDriveBtn) saveDriveBtn.addEventListener('click', async function () {
+        const setUrlEl = document.getElementById('setUrlInp');
+        const setBrEl2 = document.getElementById('setBranchInp');
+        const u = (setUrlEl && setUrlEl.value ? setUrlEl.value : '').trim();
+        const b = (setBrEl2 && setBrEl2.value ? setBrEl2.value : '').trim() || '동진주';
         const cfg = saveCfg({ webhookUrl: u || loadCfg().webhookUrl, branch: b });
-        document.getElementById('setUrlInp').value = '';
+        if (setUrlEl) setUrlEl.value = '';
         const st = document.getElementById('setStatusLine');
         st.textContent = '저장 중 및 데이터 동기화 중...';
         const res = await fetchDriveData(cfg);
@@ -1675,10 +2021,11 @@
           document.getElementById('rankTableTitle').textContent = '🏆 기사별 누적 실적 순위 (행 클릭 시 개인 추이 그래프 보기)';
           document.getElementById('rankTableWrap').innerHTML = !entities.length
             ? '<div class="empty-box">기사별 실적 데이터가 없습니다.</div>'
-            : '<table><thead><tr><th>순위</th><th data-sort="name">기사명 ↕</th><th data-sort="count">건수 ↕</th><th data-sort="netProfit">순수익 ↕</th><th data-sort="riderFee">수수료 ↕</th><th data-sort="totalKm">거리 ↕</th><th data-sort="activeMin">실수행/근무 ↕</th><th data-sort="utilPct">가동률 ↕</th><th data-sort="activeHourly">실수행시급 ↕</th><th data-sort="wonPerKm">원/km ↕</th></tr></thead><tbody>' +
+            : '<table><thead><tr><th>순위</th><th data-sort="name">기사명 ↕</th><th data-sort="count">총건수(슈히/부릉) ↕</th><th data-sort="netProfit">순수익(부릉포함) ↕</th><th data-sort="riderFee">수수료 ↕</th><th data-sort="totalKm">거리 ↕</th><th data-sort="activeMin">실수행/근무 ↕</th><th data-sort="utilPct">가동률 ↕</th><th data-sort="activeHourly">실수행시급 ↕</th><th data-sort="wonPerKm">원/km ↕</th></tr></thead><tbody>' +
               entities.map(function (e, i) {
+                const vrBadge = e.vroongCount > 0 ? (' <span class="pill pill-ok" style="font-size:10px;">부릉 ' + e.vroongCount + '</span>') : '';
                 return '<tr class="clickable-row' + (scopeMode === 'RIDER' && selectedEntity === e.name ? ' is-selected-row' : '') + '" data-ent="' + esc(e.name) + '">' +
-                  '<td>' + (i + 1) + '</td><td><strong>' + (e.isManager ? '👑 ' : '') + esc(e.name) + '</strong></td><td>' + e.count + '건</td>' +
+                  '<td>' + (i + 1) + '</td><td><strong>' + (e.isManager ? '👑 ' : '') + esc(e.name) + '</strong></td><td><strong>' + e.count + '건</strong> <span style="color:#64748b;font-size:10.5px;">(' + (e.shCount || 0) + '/' + (e.vroongCount || 0) + ')</span>' + vrBadge + '</td>' +
                   '<td style="color:#047857;font-weight:800;">' + e.netProfit.toLocaleString() + '원</td><td>-' + e.riderFee.toLocaleString() + '원</td>' +
                   '<td>' + e.totalKm.toFixed(1) + 'km</td><td>' + Math.round(e.activeMin) + '/' + Math.round(e.spanMin) + '분</td>' +
                   '<td>' + e.utilPct + '%</td><td style="color:#1d4ed8;font-weight:800;">' + Math.round(e.activeHourly / 1000) + '천/h</td>' +
@@ -1840,7 +2187,7 @@
           '<div class="kpi-box"><div class="kpi-lbl">진행 중 콜 (우리🪶)</div><div class="kpi-val">' + (c.ourActive || 0) + '건</div><div class="kpi-sub">접수 ' + c.rcv + ' · 요청 ' + c.req + ' · 배차 ' + c.dsp + ' · 픽업 ' + c.pkp + '</div></div>' +
           '<div class="kpi-box"><div class="kpi-lbl">금일 누적 완료</div><div class="kpi-val" style="color:#047857;">' + (c.doneToday || 0) + '건</div><div class="kpi-sub">관할: ' + esc(snap.cityLabel || '-') + '</div></div>' +
           '<div class="kpi-box"><div class="kpi-lbl">활동 기사 현황</div><div class="kpi-val">' + rs.working + '명 수행 / ' + rs.idle + '명 대기</div><div class="kpi-sub">지연·문제 ' + rs.problem + '명</div></div>' +
-          '<div class="kpi-box"><div class="kpi-lbl">부릉 매니저 연동</div><div class="kpi-val">' + (vr.connected ? '🟢 연결됨' : '⚪ 미연결') + '</div><div class="kpi-sub">진행 ' + (vr.activeOrders || 0) + '건 · 근무 ' + (vr.ridersCount || 0) + '명</div></div>';
+          '<div class="kpi-box"><div class="kpi-lbl">부릉 매니저 연동</div><div class="kpi-val">' + (vr.connected ? '🟢 연결됨' : '⚪ 미연결') + '</div><div class="kpi-sub">진행 ' + (vr.activeOrders || 0) + '건 · 오늘완료 ' + (vr.todayDoneCount || 0) + '건 (' + Number(vr.todayDoneFare || 0).toLocaleString() + '원)</div></div>';
 
         const allRiders = Array.isArray(snap.riders) ? snap.riders : [];
         const qLiveStore = String((document.getElementById('liveFilterStoreInp') && document.getElementById('liveFilterStoreInp').value) || '').trim().toLowerCase();
@@ -1877,8 +2224,9 @@
           ? '<div class="empty-box">조건에 맞는 활동 기사가 없습니다.</div>'
           : '<table><thead><tr><th>기사/관리자</th><th>상태</th><th>보유콜</th><th>완료남은시간</th><th>현재권역</th></tr></thead><tbody>' +
             riders.map(function (r) {
-              const pCls = r.problemLevel === 'URGENT' ? 'pill-urgent' : (r.problemLevel === 'WARN' || r.problemLevel === 'SOON' ? 'pill-warn' : 'pill-ok');
-              return '<tr><td><strong>' + esc(r.name) + '</strong></td><td><span class="pill ' + pCls + '">' + esc(r.badgeText || '-') + '</span></td>' +
+              const pCls = r.problemLevel === 'URGENT' ? 'pill-urgent' : (r.problemLevel === 'WARN' || r.problemLevel === 'SOON' ? 'pill-warn' : (r.problemLevel === 'RESTING' ? 'pill-info' : 'pill-ok'));
+              const vrTag = r.isVroongLinked ? ' <span class="pill pill-ok" style="font-size:10px;">🟢부릉연계</span>' : '';
+              return '<tr><td><strong>' + esc(r.name) + '</strong>' + vrTag + '</td><td><span class="pill ' + pCls + '">' + esc(r.badgeText || '-') + '</span></td>' +
                 '<td>픽업' + (r.pickupCount || 0) + ' / 배차' + (r.dispatchCount || 0) + '</td>' +
                 '<td>' + (r.totalRemMin > 0 ? ('약 ' + r.totalRemMin + '분 (' + esc(r.totalFinishClock || '') + ')') : '-') + '</td>' +
                 '<td>' + esc(r.zoneName || '-') + '</td></tr>';
@@ -1898,16 +2246,17 @@
         const mapZoneBadgeEl = document.getElementById('liveMapZoneBadge');
         if (mapBoxEl) {
           const zWait = (snap && snap.waitingByZone) || {};
+          const brLabel = (drivePayload && drivePayload.branchName) || loadCfg().branch || '우리 지사';
           const zKeys = Object.keys(zWait);
           if (mapZoneBadgeEl) {
-            mapZoneBadgeEl.textContent = (snap.cityLabel || '관할권역') + ' · 대기권역 ' + zKeys.length + '곳';
+            mapZoneBadgeEl.textContent = brLabel + ' 지사 내 · 문제/대기 일대 ' + zKeys.length + '곳';
           }
           const svgNodes = [];
           svgNodes.push('<svg viewBox="0 0 640 220" style="width:100%;height:190px;background:#ffffff;border-radius:6px;display:block;">');
           svgNodes.push('<rect x="8" y="8" width="624" height="204" rx="8" fill="#f8fafc" stroke="#cbd5e1" />');
-          svgNodes.push('<text x="24" y="30" fill="#1e3a8a" font-size="12" font-weight="bold">📍 ' + esc(snap.cityLabel || '진주시') + ' 실시간 권역 &amp; 수행 기사 지도</text>');
+          svgNodes.push('<text x="24" y="30" fill="#1e3a8a" font-size="12" font-weight="bold">📍 ' + esc(brLabel) + ' 지사 세부 지역(일대) &amp; 수행 기사 현황</text>');
 
-          const defaultZones = zKeys.length ? zKeys : ['중앙·시내', '하대동', '상대·상평', '평거·신안', '초전·장재', '가좌·호탄'];
+          const defaultZones = zKeys.length ? zKeys : ['하대동 일대', '상대동 일대', '초전동 일대', '호탄동 일대', '진주역 일대', '충무공·혁신 일대'];
           defaultZones.slice(0, 8).forEach(function (zn, idx) {
             const col = idx % 4;
             const row = Math.floor(idx / 4);
@@ -1945,6 +2294,372 @@
         return h >= 9 && h <= 23;
       }
 
+      let selectedChartStore = '';
+      let selectedChartRider = '';
+      const DASH_BUCKETS = [
+        { key: 'MORNING_07_11', label: '오전' },
+        { key: 'LUNCH_PEAK_11_14', label: '점심' },
+        { key: 'AFTERNOON_14_17', label: '오후' },
+        { key: 'DINNER_PEAK_17_2030', label: '저녁' },
+        { key: 'NIGHT_2030_07', label: '야간' }
+      ];
+
+      function dashMedian(arr) {
+        if (!arr || !arr.length) return 0;
+        const s = arr.slice().sort(function (a, b) { return a - b; });
+        const m = Math.floor(s.length / 2);
+        return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+      }
+
+      function computeDashDrivingProfile(r) {
+        if (r && r.drivingProfile && r.drivingProfile.comment) return r.drivingProfile;
+        const sf = Number((r && r.speedFactor) || 1.0);
+        const pLate = Number((r && r.pickupLateCount) || 0);
+        const dLate = Number((r && r.dropLateCount) || 0);
+        const agg = Number((r && r.aggressiveCount) || 0);
+        const dp = (r && r.dailyPerf) || {};
+        const dKeys = Object.keys(dp).sort();
+        let trendDelta = 0;
+        let kmSum = 0, cntSum = 0;
+        dKeys.forEach(function (k) {
+          kmSum += Number((dp[k] && dp[k].totalKm) || 0);
+          cntSum += Number((dp[k] && dp[k].count) || 0);
+        });
+        const avgKm = cntSum > 0 ? Math.round((kmSum / cntSum) * 10) / 10 : 0;
+        if (dKeys.length >= 3) {
+          const recA = dKeys.slice(-2).map(function (k) { return Number(dp[k].speedFactor || 1.0); });
+          const prvA = dKeys.slice(0, -2).slice(-7).map(function (k) { return Number(dp[k].speedFactor || 1.0); });
+          const rAvg = recA.reduce(function (a, b) { return a + b; }, 0) / recA.length;
+          const pAvg = prvA.reduce(function (a, b) { return a + b; }, 0) / prvA.length;
+          trendDelta = Math.round((rAvg - pAvg) * 100) / 100;
+        }
+        const tags = [], comments = [];
+        let level = 'OK';
+        const isLongSpec = avgKm >= 3.2;
+        if (isLongSpec) {
+          if (sf <= 0.71 || (trendDelta <= -0.12 && sf <= 0.75)) {
+            tags.push('🚨 신호위반·과속위험');
+            comments.push('장거리 위주(평균 ' + avgKm + 'km) 보정을 감안해도 물리적 한계를 넘는 속도(' + sf.toFixed(2) + 'x) — 신호위반·사고 위험, 안전운전 주의 요망');
+            level = 'URGENT';
+          } else if (sf <= 0.79) {
+            tags.push('🛣️ 장거리 고속주행');
+            comments.push('장거리 콜 위주(평균 ' + avgKm + 'km)로 평균속도가 빠름(' + sf.toFixed(2) + 'x) — 장거리 보정 적용(신호 준수 유의)');
+          }
+        } else if (sf <= 0.78 || (trendDelta <= -0.10 && sf <= 0.84)) {
+          tags.push('🚨 신호위반·과속위험');
+          comments.push('단·중거리 대비 속도가 지나치게 빠름(' + sf.toFixed(2) + 'x) — 신호위반·사고 위험 높음, 안전운전 주의 요망');
+          level = 'URGENT';
+        }
+        if (trendDelta >= 0.10 || (sf >= 1.18 && (pLate + dLate) >= 3)) {
+          tags.push('🛌 피로·휴식권장');
+          comments.push('수행 능력 점진 저하(' + (trendDelta > 0 ? '+' : '') + trendDelta.toFixed(2) + 'x) — 피로 누적 의심, 휴식 권장');
+          if (level !== 'URGENT') level = 'WARN';
+        }
+        if (agg >= 3) {
+          tags.push('⚡ 무리배차');
+          comments.push('무리 배차 ' + agg + '회 — 동시 건수 조절 필요');
+          if (level === 'OK') level = 'WARN';
+        }
+        if (avgKm >= 3.8) {
+          tags.push('🛣️ 장거리·동선과다');
+          comments.push('평균 이동경로 ' + avgKm + 'km — 장거리 보정 적용, 동선 단축 권장');
+        }
+        if ((pLate + dLate) >= 4 && sf >= 1.08 && level !== 'URGENT') {
+          tags.push('💪 분발필요');
+          comments.push('픽업/배달 지연 누적 — 속도 분발 필요');
+          if (level === 'OK') level = 'WARN';
+        }
+        if (!tags.length) {
+          tags.push('✅ 안정수행');
+          comments.push('속도(' + sf.toFixed(2) + 'x) 및 지연 지표 양호 — 안정적 수행 중');
+        }
+        return { badge: tags.slice(0, 2).join(' · '), level: level, comment: comments.join(' / '), trendDelta: trendDelta, avgKm: avgKm };
+      }
+
+      function buildStoreBucketQtaSvg(storeRec, getOffFn) {
+        if (!storeRec) return '<div class="empty-box" style="padding:14px;">상점을 선택하면 시간대별 QTA 그래프가 표시됩니다.</div>';
+        const bSum = storeRec.bucketSummary || {};
+        const fallbackOff = getOffFn(storeRec);
+        const W = 460, H = 160, padL = 38, padR = 16, padT = 18, padB = 26;
+        const plotW = W - padL - padR, plotH = H - padT - padB;
+        const minV = -12, maxV = 12;
+        function yOf(v) {
+          const cl = Math.max(minV, Math.min(maxV, Number(v || 0)));
+          return padT + ((maxV - cl) / (maxV - minV)) * plotH;
+        }
+        const y0 = yOf(0);
+        const stepX = plotW / DASH_BUCKETS.length;
+        const parts = [
+          '<svg class="chart-svg" style="height:160px;" viewBox="0 0 ' + W + ' ' + H + '">',
+          '<line x1="' + padL + '" y1="' + y0.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + y0.toFixed(1) + '" stroke="#475569" stroke-width="1.3" stroke-dasharray="3,2" />',
+          '<text x="' + (padL - 4) + '" y="' + (y0 + 3).toFixed(1) + '" fill="#0f172a" font-size="9.5" font-weight="700" text-anchor="end">0분</text>',
+          '<text x="' + (padL - 4) + '" y="' + (padT + 6) + '" fill="#dc2626" font-size="9" text-anchor="end">+12늦</text>',
+          '<text x="' + (padL - 4) + '" y="' + (padT + plotH) + '" fill="#059669" font-size="9" text-anchor="end">-12빠</text>'
+        ];
+        DASH_BUCKETS.forEach(function (bk, idx) {
+          const cx = padL + stepX * (idx + 0.5);
+          const info = bSum[bk.key] || null;
+          const baseV = (info && info.base7d !== null && info.base7d !== undefined) ? Number(info.base7d) : (idx === 1 || idx === 3 ? fallbackOff : null);
+          const todayV = (info && info.today !== null && info.today !== undefined) ? Number(info.today) : null;
+          if (baseV !== null) {
+            const yb = yOf(baseV);
+            const barY = Math.min(y0, yb);
+            const barH = Math.max(3, Math.abs(yb - y0));
+            const col = baseV <= -2 ? '#10b981' : (baseV >= 2 ? '#ef4444' : '#3b82f6');
+            parts.push('<rect x="' + (cx - 16).toFixed(1) + '" y="' + barY.toFixed(1) + '" width="32" height="' + barH.toFixed(1) + '" rx="3" fill="' + col + '" opacity="0.78"><title>' + esc(bk.label + ' 7일기준: ' + (baseV > 0 ? '+' : '') + baseV + '분') + '</title></rect>');
+            parts.push('<text x="' + cx.toFixed(1) + '" y="' + (baseV >= 0 ? (barY - 3) : (barY + barH + 9)).toFixed(1) + '" fill="#0f172a" font-size="9" font-weight="700" text-anchor="middle">' + (baseV > 0 ? '+' : '') + baseV + '</text>');
+          } else {
+            parts.push('<text x="' + cx.toFixed(1) + '" y="' + (y0 - 4).toFixed(1) + '" fill="#94a3b8" font-size="9" text-anchor="middle">-</text>');
+          }
+          if (todayV !== null) {
+            const yt = yOf(todayV);
+            parts.push('<circle cx="' + cx.toFixed(1) + '" cy="' + yt.toFixed(1) + '" r="4.5" fill="#f59e0b" stroke="#ffffff" stroke-width="1.5"><title>' + esc(bk.label + ' 오늘: ' + (todayV > 0 ? '+' : '') + todayV + '분') + '</title></circle>');
+          }
+          parts.push('<text x="' + cx.toFixed(1) + '" y="' + (H - 6) + '" fill="#334155" font-size="10" font-weight="700" text-anchor="middle">' + esc(bk.label) + '</text>');
+        });
+        parts.push('</svg>');
+        return parts.join('');
+      }
+
+      function buildRiderEtaAndDailySvg(riderRec) {
+        if (!riderRec) return '<div class="empty-box" style="padding:14px;">기사를 선택하면 시간대별 이동속도와 일별 수행능력 그래프가 표시됩니다.</div>';
+        const W = 460, H = 160, padL = 36, padR = 14, padT = 18, padB = 24;
+        const halfW = 215;
+        const plotH = H - padT - padB;
+        const minS = 0.65, maxS = 1.45;
+        function yS(v) {
+          const cl = Math.max(minS, Math.min(maxS, Number(v || 1.0)));
+          return padT + ((maxS - cl) / (maxS - minS)) * plotH;
+        }
+        const yFastWarn = yS(0.78);
+        const yNorm = yS(1.0);
+        const ySlowWarn = yS(1.18);
+
+        const parts = [
+          '<svg class="chart-svg" style="height:160px;" viewBox="0 0 ' + W + ' ' + H + '">',
+          '<text x="115" y="12" fill="#1e3a8a" font-size="9.5" font-weight="800" text-anchor="middle">시간대별 이동속도(낮을수록 빠름)</text>',
+          '<text x="345" y="12" fill="#065f46" font-size="9.5" font-weight="800" text-anchor="middle">일별 수행능력 추이(최근 7~14일)</text>',
+          '<line x1="' + padL + '" y1="' + yNorm.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + yNorm.toFixed(1) + '" stroke="#94a3b8" stroke-dasharray="3,2" />',
+          '<line x1="' + padL + '" y1="' + yFastWarn.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + yFastWarn.toFixed(1) + '" stroke="#ef4444" stroke-dasharray="2,2" opacity="0.7" />',
+          '<line x1="' + padL + '" y1="' + ySlowWarn.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + ySlowWarn.toFixed(1) + '" stroke="#f59e0b" stroke-dasharray="2,2" opacity="0.7" />',
+          '<text x="' + (padL - 3) + '" y="' + (yFastWarn + 3).toFixed(1) + '" fill="#dc2626" font-size="8.5" text-anchor="end">0.78</text>',
+          '<text x="' + (padL - 3) + '" y="' + (yNorm + 3).toFixed(1) + '" fill="#334155" font-size="8.5" text-anchor="end">1.0x</text>',
+          '<text x="' + (padL - 3) + '" y="' + (ySlowWarn + 3).toFixed(1) + '" fill="#d97706" font-size="8.5" text-anchor="end">1.18</text>'
+        ];
+
+        // Left: 5 time buckets
+        const buckets = riderRec.buckets || {};
+        const bPlotW = halfW - padL;
+        const bStep = bPlotW / DASH_BUCKETS.length;
+        const bPts = [];
+        DASH_BUCKETS.forEach(function (bk, idx) {
+          const cx = padL + bStep * (idx + 0.5);
+          const arr = Array.isArray(buckets[bk.key]) ? buckets[bk.key] : [];
+          const val = arr.length ? Math.round(dashMedian(arr.map(function (x) { return Number(x.ratio || 1.0); })) * 100) / 100 : null;
+          if (val !== null) {
+            const cy = yS(val);
+            bPts.push(cx.toFixed(1) + ',' + cy.toFixed(1));
+            const dotCol = val <= 0.78 ? '#dc2626' : (val >= 1.18 ? '#d97706' : '#2563eb');
+            parts.push('<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="3.6" fill="' + dotCol + '"><title>' + esc(bk.label + ': ' + val.toFixed(2) + 'x (' + arr.length + '건)') + '</title></circle>');
+          }
+          parts.push('<text x="' + cx.toFixed(1) + '" y="' + (H - 5) + '" fill="#475569" font-size="9" text-anchor="middle">' + esc(bk.label) + '</text>');
+        });
+        if (bPts.length >= 2) parts.push('<polyline fill="none" stroke="#2563eb" stroke-width="2" points="' + bPts.join(' ') + '" />');
+
+        // Divider
+        parts.push('<line x1="228" y1="' + padT + '" x2="228" y2="' + (H - padB) + '" stroke="#e2e8f0" />');
+
+        // Right: dailyPerf trend
+        const dp = riderRec.dailyPerf || {};
+        const dKeys = Object.keys(dp).sort().slice(-10);
+        const rLeft = 240, rPlotW = W - padR - rLeft;
+        if (!dKeys.length) {
+          const fallbackY = yS(Number(riderRec.speedFactor || 1.0));
+          parts.push('<circle cx="' + (rLeft + rPlotW / 2).toFixed(1) + '" cy="' + fallbackY.toFixed(1) + '" r="4" fill="#059669" />');
+          parts.push('<text x="' + (rLeft + rPlotW / 2).toFixed(1) + '" y="' + (H - 5) + '" fill="#64748b" font-size="9" text-anchor="middle">현재 ' + Number(riderRec.speedFactor || 1.0).toFixed(2) + 'x</text>');
+        } else {
+          const dStep = rPlotW / Math.max(1, dKeys.length);
+          const dPts = [];
+          dKeys.forEach(function (dk, idx) {
+            const cx = rLeft + dStep * (idx + 0.5);
+            const val = Number((dp[dk] && dp[dk].speedFactor) || 1.0);
+            const cy = yS(val);
+            dPts.push(cx.toFixed(1) + ',' + cy.toFixed(1));
+            const dotCol = val <= 0.78 ? '#dc2626' : (val >= 1.18 ? '#d97706' : '#059669');
+            parts.push('<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="3.5" fill="' + dotCol + '"><title>' + esc(dk + ': ' + val.toFixed(2) + 'x (' + ((dp[dk] && dp[dk].count) || 0) + '건)') + '</title></circle>');
+            if (idx === 0 || idx === dKeys.length - 1 || dKeys.length <= 5) {
+              parts.push('<text x="' + cx.toFixed(1) + '" y="' + (H - 5) + '" fill="#475569" font-size="8.5" text-anchor="middle">' + esc(dk.slice(5)) + '</text>');
+            }
+          });
+          if (dPts.length >= 2) parts.push('<polyline fill="none" stroke="#059669" stroke-width="2" points="' + dPts.join(' ') + '" />');
+        }
+
+        parts.push('</svg>');
+        return parts.join('');
+      }
+
+      function computeDashRiderWorkHours24(riderRec) {
+        const riderName = riderRec ? String(riderRec.rider || '').trim() : '';
+        const hours = [];
+        for (let h = 0; h < 24; h += 1) {
+          hours.push({ h: h, activeDays: 0, onlineDays: 0, calls: 0, score: 0 });
+        }
+        const dayHourActive = {};
+        const dayHourOnline = {};
+        const trackedDays = {};
+
+        // 1) riderPerf.workHours24.byDate 반영 (실시간 수행 + 앱 켜짐)
+        const byDate = (riderRec && riderRec.workHours24 && riderRec.workHours24.byDate) || {};
+        Object.keys(byDate).forEach(function (dk) {
+          trackedDays[dk] = true;
+          const dRec = byDate[dk] || {};
+          const act = dRec.active || {};
+          const on = dRec.online || {};
+          for (let h = 0; h < 24; h += 1) {
+            const hk = String(h);
+            const c = Number(act[hk] || 0);
+            const o = Number(on[hk] || 0);
+            if (c > 0) {
+              dayHourActive[dk + '_' + h] = Math.max(Number(dayHourActive[dk + '_' + h] || 0), c);
+              dayHourOnline[dk + '_' + h] = 1;
+            }
+            if (o > 0) {
+              dayHourOnline[dk + '_' + h] = 1;
+            }
+          }
+        });
+
+        // 2) analyticsLedger intervals 병합 (기존 저장된 과거 영업일 수행 기록 자동 반영)
+        const ledgerDays = (drivePayload && drivePayload.analyticsLedger && drivePayload.analyticsLedger.days) || {};
+        const coreTarget = extractPersonCore(riderName);
+        Object.keys(ledgerDays).forEach(function (dk) {
+          const rMap = (ledgerDays[dk] && ledgerDays[dk].riders) || {};
+          Object.keys(rMap).forEach(function (rk) {
+            if (rk !== riderName && (!coreTarget || extractPersonCore(rk) !== coreTarget)) return;
+            const ivs = (rMap[rk] && Array.isArray(rMap[rk].intervals)) ? rMap[rk].intervals : [];
+            if (!ivs.length) return;
+            trackedDays[dk] = true;
+            ivs.forEach(function (iv) {
+              if (!Array.isArray(iv) || !Number.isFinite(iv[0]) || !Number.isFinite(iv[1])) return;
+              const startMs = iv[0];
+              const endMs = Math.max(iv[0], iv[1]);
+              let cur = startMs;
+              let guard = 0;
+              while (cur <= endMs && guard < 12) {
+                const hh = new Date(cur).getHours();
+                dayHourActive[dk + '_' + hh] = Number(dayHourActive[dk + '_' + hh] || 0) + 1;
+                dayHourOnline[dk + '_' + hh] = 1;
+                cur += 3600000;
+                guard += 1;
+              }
+            });
+          });
+        });
+
+        Object.keys(dayHourActive).forEach(function (k) {
+          const h = parseInt(k.split('_').pop(), 10);
+          if (h >= 0 && h < 24) {
+            hours[h].activeDays += 1;
+            hours[h].calls += Number(dayHourActive[k] || 0);
+          }
+        });
+        Object.keys(dayHourOnline).forEach(function (k) {
+          const h = parseInt(k.split('_').pop(), 10);
+          if (h >= 0 && h < 24) {
+            hours[h].onlineDays += 1;
+          }
+        });
+
+        let maxScore = 0;
+        hours.forEach(function (it) {
+          it.score = Math.round((it.activeDays * 3 + it.onlineDays * 1 + Math.min(it.activeDays * 2, it.calls * 0.2)) * 10) / 10;
+          if (it.score > maxScore) maxScore = it.score;
+        });
+
+        const activeFlags = hours.map(function (it) {
+          return maxScore > 0 && it.score >= maxScore * 0.25 && (it.activeDays >= 1 || it.onlineDays >= 2);
+        });
+        for (let h = 1; h < 23; h += 1) {
+          if (!activeFlags[h] && activeFlags[h - 1] && activeFlags[h + 1]) activeFlags[h] = true;
+        }
+        const ranges = [];
+        let st = -1;
+        for (let h = 0; h < 24; h += 1) {
+          if (activeFlags[h] && st === -1) st = h;
+          if ((!activeFlags[h] || h === 23) && st !== -1) {
+            const en = activeFlags[h] ? h + 1 : h;
+            ranges.push(String(st).padStart(2, '0') + ':00~' + String(en).padStart(2, '0') + ':00');
+            st = -1;
+          }
+        }
+        const peakHours = hours
+          .filter(function (it) { return maxScore > 0 && it.score >= maxScore * 0.72 && it.activeDays >= 1; })
+          .map(function (it) { return it.h + '시'; });
+        const offHoursCount = hours.filter(function (it) { return it.score === 0; }).length;
+
+        return {
+          hours: hours,
+          maxScore: maxScore,
+          trackedDays: Object.keys(trackedDays).length,
+          mainWindowText: ranges.length ? ranges.join(', ') : '데이터 누적 중',
+          peakText: peakHours.length ? peakHours.slice(0, 6).join('·') : '-',
+          offHoursCount: offHoursCount
+        };
+      }
+
+      function buildRiderWorkHours24Svg(whInfo) {
+        if (!whInfo || !whInfo.hours || whInfo.maxScore <= 0) {
+          return '<div class="empty-box" style="padding:14px;">해당 기사의 24시간 근무 기록이 아직 없습니다. 수행 또는 앱 접속 기록이 동기화되면 자동 표시됩니다.</div>';
+        }
+        const W = 740, H = 148, padL = 28, padR = 14, padT = 18, padB = 26;
+        const plotW = W - padL - padR, plotH = H - padT - padB;
+        const stepX = plotW / 24;
+        const barW = Math.max(12, stepX * 0.74);
+        const maxS = Math.max(1, whInfo.maxScore);
+
+        const parts = [
+          '<svg class="chart-svg" style="height:148px;" viewBox="0 0 ' + W + ' ' + H + '">',
+          '<line x1="' + padL + '" y1="' + (padT + plotH) + '" x2="' + (W - padR) + '" y2="' + (padT + plotH) + '" stroke="#cbd5e1" />',
+          '<line x1="' + padL + '" y1="' + (padT + plotH * 0.5) + '" x2="' + (W - padR) + '" y2="' + (padT + plotH * 0.5) + '" stroke="#e2e8f0" stroke-dasharray="3,2" />'
+        ];
+
+        whInfo.hours.forEach(function (it, idx) {
+          const cx = padL + stepX * (idx + 0.5);
+          const ratio = it.score / maxS;
+          let fillCol = '#1e293b'; // 미근무: 차분한 다크 슬레이트
+          let barH = 6;
+          let tierLbl = '미근무';
+          if (it.score > 0) {
+            barH = Math.max(12, Math.round(ratio * plotH));
+            if (ratio >= 0.75) {
+              fillCol = '#dc2626'; // 핵심 피크: 딥 레드
+              tierLbl = '핵심피크';
+            } else if (ratio >= 0.50) {
+              fillCol = '#f97316'; // 많음: 오렌지
+              tierLbl = '많은근무';
+            } else if (ratio >= 0.25) {
+              fillCol = '#facc15'; // 보통: 차분한 노랑
+              tierLbl = '보통근무';
+            } else {
+              fillCol = '#60a5fa'; // 적음/켜짐: 스카이블루
+              tierLbl = '적음/켜짐';
+            }
+          }
+          const by = padT + plotH - barH;
+          const tip = String(it.h).padStart(2, '0') + '시 [' + tierLbl + '] · 수행 ' + it.activeDays + '일(' + it.calls + '건) · 앱켜짐 ' + it.onlineDays + '일';
+          parts.push('<g><title>' + esc(tip) + '</title>');
+          parts.push('<rect x="' + (cx - barW / 2).toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + barH.toFixed(1) + '" rx="3" fill="' + fillCol + '" opacity="' + (it.score > 0 ? '0.92' : '0.82') + '" />');
+          if (it.activeDays > 0 && ratio >= 0.50) {
+            parts.push('<text x="' + cx.toFixed(1) + '" y="' + (by - 3).toFixed(1) + '" fill="#0f172a" font-size="8.5" font-weight="800" text-anchor="middle">' + it.activeDays + '일</text>');
+          }
+          parts.push('<text x="' + cx.toFixed(1) + '" y="' + (H - 7) + '" fill="' + (it.score > 0 ? '#0f172a' : '#94a3b8') + '" font-size="9.5" font-weight="' + (ratio >= 0.5 ? '800' : '600') + '" text-anchor="middle">' + String(it.h).padStart(2, '0') + '</text>');
+          parts.push('</g>');
+        });
+
+        parts.push('</svg>');
+        return parts.join('');
+      }
+
       function renderLearnTab() {
         const qRider = String((document.getElementById('learnSearchRiderInp') && document.getElementById('learnSearchRiderInp').value) || '').trim().toLowerCase();
         const qStore = String((document.getElementById('learnSearchStoreInp') && document.getElementById('learnSearchStoreInp').value) || '').trim().toLowerCase();
@@ -1970,30 +2685,127 @@
                 '<td style="color:#047857;font-weight:800;">' + Number(f.fare || 0).toLocaleString() + '원</td><td>' + (f.count || 1) + '회</td></tr>';
             }).join('') + '</tbody></table>';
 
+        function getDashQtaOffset(s) {
+          if (!s) return 0;
+          if (s.qtaSignMode === 'ACTUAL_MINUS_TARGET' && Number.isFinite(Number(s.qtaOffsetMin))) {
+            return Math.round(Number(s.qtaOffsetMin) * 10) / 10;
+          }
+          const lv = Number(s.zeroBaseOffsetMin !== undefined ? s.zeroBaseOffsetMin : (s.earlyMin || 0));
+          return lv === 0 ? 0 : Math.round((-lv) * 10) / 10;
+        }
+
         const prepMap = (drivePayload && drivePayload.storePrep) || {};
         const prepList = Object.keys(prepMap).map(function (k) { return prepMap[k]; }).filter(function (s) {
           if (!s) return false;
           return matchBothSearch('', s.store || '');
-        }).sort(function (a, b) { return (b.earlyMin || 0) - (a.earlyMin || 0); }).slice(0, 30);
+        }).sort(function (a, b) { return getDashQtaOffset(a) - getDashQtaOffset(b); }).slice(0, 40);
 
         const perfMap = (drivePayload && drivePayload.riderPerf) || {};
         const perfList = Object.keys(perfMap).map(function (k) { return perfMap[k]; }).filter(function (r) {
           if (!r) return false;
           return matchBothSearch(r.rider || '', '');
-        }).slice(0, 30);
+        }).slice(0, 40);
 
-        let html = '<div style="font-size:12px;font-weight:800;color:#0369a1;margin-bottom:4px;">🏪 상점별 QTA (0분 기준 · 요청/출고 속도)</div>';
+        // 1) 상점 시간대별 QTA 그래프 카드 렌더링
+        const sSel = document.getElementById('learnChartStoreSel');
+        if (sSel) {
+          if (!selectedChartStore || !prepList.some(function (x) { return x.store === selectedChartStore; })) {
+            selectedChartStore = prepList[0] ? prepList[0].store : '';
+          }
+          sSel.innerHTML = prepList.length
+            ? prepList.map(function (x) {
+                return '<option value="' + esc(x.store) + '"' + (x.store === selectedChartStore ? ' selected' : '') + '>' + esc(x.store) + '</option>';
+              }).join('')
+            : '<option value="">상점 없음</option>';
+        }
+        const curStoreRec = prepList.find(function (x) { return x.store === selectedChartStore; }) || prepList[0] || null;
+        const sChartBox = document.getElementById('storeQtaBucketChartBox');
+        const sInsightEl = document.getElementById('storeQtaInsightNote');
+        if (sChartBox) sChartBox.innerHTML = buildStoreBucketQtaSvg(curStoreRec, getDashQtaOffset);
+        if (sInsightEl) {
+          if (!curStoreRec) {
+            sInsightEl.textContent = '동기화된 상점 QTA 데이터가 쌓이면 최근 7일 대비 오늘 변동과 출고 균일성을 자동 분석합니다.';
+          } else {
+            const off7 = getDashQtaOffset(curStoreRec);
+            const tDelta = curStoreRec.todayDeltaMin;
+            const cons = curStoreRec.consistencyLabel || '보통';
+            const spread = Number(curStoreRec.spreadMin || 0);
+            const deltaTxt = (tDelta !== null && tDelta !== undefined)
+              ? ('오늘 변동 ' + (tDelta > 0 ? '+' : '') + tDelta + '분')
+              : '오늘 변동 표본 대기';
+            sInsightEl.innerHTML =
+              '<strong>🏪 ' + esc(curStoreRec.store) + '</strong> · 최근 7일 <strong>' + (off7 > 0 ? '+' : '') + off7 + '분</strong> · ' +
+              '<strong>' + esc(deltaTxt) + '</strong> · 균일성: <strong>' + esc(cons) + (spread > 0 ? (' (±' + spread + '분)') : '') + '</strong>' +
+              ' <span style="color:#64748b;">(막대=7일기준 / 🟠점=오늘)</span>';
+          }
+        }
+
+        // 2) 기사 시간대별 ETA & 일별 수행능력 그래프 카드 렌더링
+        const rSel = document.getElementById('learnChartRiderSel');
+        if (rSel) {
+          if (!selectedChartRider || !perfList.some(function (x) { return x.rider === selectedChartRider; })) {
+            selectedChartRider = perfList[0] ? perfList[0].rider : '';
+          }
+          rSel.innerHTML = perfList.length
+            ? perfList.map(function (x) {
+                return '<option value="' + esc(x.rider) + '"' + (x.rider === selectedChartRider ? ' selected' : '') + '>' + esc(x.rider) + '</option>';
+              }).join('')
+            : '<option value="">기사 없음</option>';
+        }
+        const curRiderRec = perfList.find(function (x) { return x.rider === selectedChartRider; }) || perfList[0] || null;
+        const rChartBox = document.getElementById('riderEtaTrendChartBox');
+        const rCommentBox = document.getElementById('riderDrivingCommentBox');
+        if (rChartBox) rChartBox.innerHTML = buildRiderEtaAndDailySvg(curRiderRec);
+        if (rCommentBox) {
+          if (!curRiderRec) {
+            rCommentBox.textContent = '동기화된 기사 데이터가 쌓이면 시간대별 속도·일별 추이 및 운전 성향(피로·신호위반 위험 등)을 분석합니다.';
+          } else {
+            const prof = computeDashDrivingProfile(curRiderRec);
+            const pCls = prof.level === 'URGENT' ? 'pill-urgent' : (prof.level === 'WARN' ? 'pill-warn' : 'pill-ok');
+            rCommentBox.innerHTML =
+              '<strong>🏍️ ' + esc(curRiderRec.rider) + '</strong> <span class="pill ' + pCls + '">' + esc(prof.badge) + '</span>' +
+              '<div style="margin-top:3px;">💬 ' + esc(prof.comment) + '</div>';
+          }
+        }
+
+        // 2-b) 기사별 24시간 근무 패턴 막대 그래프 렌더링
+        const whSel = document.getElementById('learnWorkHourRiderSel');
+        if (whSel) {
+          whSel.innerHTML = perfList.length
+            ? perfList.map(function (x) {
+                return '<option value="' + esc(x.rider) + '"' + (x.rider === selectedChartRider ? ' selected' : '') + '>' + esc(x.rider) + '</option>';
+              }).join('')
+            : '<option value="">기사 없음</option>';
+        }
+        const whBox = document.getElementById('riderWorkHours24ChartBox');
+        const whSumEl = document.getElementById('riderWorkHours24Summary');
+        const curWhInfo = curRiderRec ? computeDashRiderWorkHours24(curRiderRec) : null;
+        if (whBox) whBox.innerHTML = buildRiderWorkHours24Svg(curWhInfo);
+        if (whSumEl) {
+          if (!curRiderRec || !curWhInfo || curWhInfo.maxScore <= 0) {
+            whSumEl.textContent = '기사를 선택하면 주 근무 시간대와 시간별 강도가 표시됩니다.';
+          } else {
+            whSumEl.innerHTML =
+              '🏍️ <strong>' + esc(curRiderRec.rider) + '</strong> · 주 근무: <span style="color:#1d4ed8;">' + esc(curWhInfo.mainWindowText) + '</span>' +
+              ' · 핵심 피크: <span style="color:#dc2626;">' + esc(curWhInfo.peakText) + '</span>' +
+              ' <span style="color:#64748b;font-weight:600;">(누적 ' + curWhInfo.trackedDays + '일 기준)</span>';
+          }
+        }
+
+        // 3) 하단 요약 박스
+        let html = '<div style="font-size:12px;font-weight:800;color:#0369a1;margin-bottom:4px;">🏪 상점별 QTA (0분 기준 · -일찍 / +늦음)</div>';
         html += !prepList.length
           ? '<div class="empty-box" style="padding:10px;">조건에 맞는 상점 QTA 데이터가 없습니다.</div>'
-          : '<div class="table-wrap" style="margin-bottom:10px;"><table><thead><tr><th>상점명</th><th>0분 기준 QTA</th><th>요청→출고</th><th>표본</th></tr></thead><tbody>' +
+          : '<div class="table-wrap" style="margin-bottom:10px;"><table><thead><tr><th>상점명</th><th>7일 기준</th><th>오늘변동</th><th>균일성</th></tr></thead><tbody>' +
             prepList.map(function (s) {
-              const qta0 = Number(s.avgDspToPkpMin || 0);
-              const early0 = Number(s.earlyMin || 0);
-              const qta0Label = qta0 <= 8
-                ? ('0분기준 빠름 (' + qta0 + '분 · 조기+' + early0 + '분)')
-                : (qta0 >= 14 ? ('0분기준 늦음 (' + qta0 + '분)') : ('0분기준 보통 (' + qta0 + '분)'));
-              return '<tr><td><strong>' + esc(s.store) + '</strong></td><td style="color:#059669;font-weight:800;">' + esc(qta0Label) + '</td>' +
-                '<td>' + qta0 + '분</td><td>' + ((s.samples && s.samples.length) || 0) + '건</td></tr>';
+              const off0 = getDashQtaOffset(s);
+              const col0 = off0 <= -2 ? '#059669' : (off0 >= 2 ? '#dc2626' : '#0369a1');
+              const offLabel = off0 < 0 ? (off0 + '분(일찍)') : (off0 > 0 ? ('+' + off0 + '분(늦음)') : '0분');
+              const td = s.todayDeltaMin;
+              const tdStr = (td !== null && td !== undefined) ? ((td > 0 ? '+' : '') + td + '분') : '-';
+              const cons = s.consistencyLabel || '보통';
+              return '<tr class="clickable-row" data-chart-store="' + esc(s.store) + '"><td><strong>' + esc(s.store) + '</strong></td><td style="color:' + col0 + ';font-weight:800;">' + esc(offLabel) + '</td>' +
+                '<td>' + esc(tdStr) + '</td><td>' + esc(cons) + '</td></tr>';
             }).join('') + '</tbody></table></div>';
 
         html += '<div style="font-size:12px;font-weight:800;color:#1e3a8a;margin-bottom:4px;">🏍️ 기사별 속도배율 학습 (' + perfList.length + '명)</div>';
@@ -2002,12 +2814,12 @@
           : '<div class="table-wrap"><table><thead><tr><th>기사명</th><th>속도배율</th><th>동시한도</th></tr></thead><tbody>' +
             perfList.map(function (r) {
               const sf = Number(r.speedFactor || 1.0);
-              return '<tr><td><strong>' + esc(r.rider) + '</strong></td><td>' + sf.toFixed(2) + 'x</td><td>최대 ' + (r.maxConcurrent || 2) + '건</td></tr>';
+              return '<tr class="clickable-row" data-chart-rider="' + esc(r.rider) + '"><td><strong>' + esc(r.rider) + '</strong></td><td>' + sf.toFixed(2) + 'x</td><td>최대 ' + (r.maxConcurrent || 2) + '건</td></tr>';
             }).join('') + '</tbody></table></div>';
 
         document.getElementById('learnedQtaRiderBox').innerHTML = html;
 
-        // 3) 기사별 늦은픽업·늦은배달·똥콜·상습지연(장거리 보정) 표 렌더링
+        // 4) 기사별 지연·똥콜·운전성향 & 코멘트 표 렌더링
         const rHabitEl = document.getElementById('riderDelayHabitTable');
         if (rHabitEl) {
           const rRows = perfList.map(function (r) {
@@ -2020,21 +2832,30 @@
             const habitBadge = habitScore >= 5
               ? '<span class="pill pill-urgent">상습 (' + habitScore + ')</span>'
               : (habitScore >= 2.5 ? '<span class="pill pill-warn">주의 (' + habitScore + ')</span>' : '<span class="pill pill-ok">양호 (' + habitScore + ')</span>');
+            const prof = computeDashDrivingProfile(r);
+            const profCls = prof.level === 'URGENT' ? 'pill-urgent' : (prof.level === 'WARN' ? 'pill-warn' : 'pill-ok');
+            const whObj = computeDashRiderWorkHours24(r);
             return {
-              name: r.rider, pLate: pLate, dLate: dLate, badDispatch: badDispatch, habitBadge: habitBadge, habitScore: habitScore
+              name: r.rider, pLate: pLate, dLate: dLate, badDispatch: badDispatch, habitBadge: habitBadge, habitScore: habitScore,
+              mainWork: whObj.mainWindowText,
+              profBadge: '<span class="pill ' + profCls + '">' + esc(prof.badge) + '</span>',
+              comment: prof.comment
             };
           }).sort(function (a, b) { return b.habitScore - a.habitScore; });
 
           rHabitEl.innerHTML = !rRows.length
-            ? '<div class="empty-box">조건에 맞는 기사 지연/똥콜 데이터가 없습니다.</div>'
-            : '<table><thead><tr><th>기사명</th><th>늦은픽업</th><th>늦은배달</th><th>똥콜처리</th><th>상습지연(장거리보정)</th></tr></thead><tbody>' +
+            ? '<div class="empty-box">조건에 맞는 기사 성향 데이터가 없습니다.</div>'
+            : '<table><thead><tr><th>기사명</th><th>주 근무시간</th><th>늦픽/늦배</th><th>똥콜</th><th>운전성향 &amp; 코멘트</th></tr></thead><tbody>' +
               rRows.slice(0, 30).map(function (x) {
-                return '<tr><td><strong>' + esc(x.name) + '</strong></td><td>' + x.pLate + '건</td><td>' + x.dLate + '건</td>' +
-                  '<td style="color:#b45309;font-weight:800;">' + x.badDispatch + '건</td><td>' + x.habitBadge + '</td></tr>';
+                return '<tr class="clickable-row' + (selectedChartRider === x.name ? ' is-selected-row' : '') + '" data-chart-rider="' + esc(x.name) + '"><td><strong>' + esc(x.name) + '</strong></td>' +
+                  '<td style="color:#0369a1;font-weight:700;">' + esc(x.mainWork) + '</td>' +
+                  '<td>' + x.pLate + '/' + x.dLate + '</td>' +
+                  '<td style="color:#b45309;font-weight:800;">' + x.badDispatch + '건</td>' +
+                  '<td style="white-space:normal;min-width:190px;">' + x.profBadge + '<div style="font-size:10.5px;color:#475569;margin-top:2px;">' + esc(x.comment) + '</div></td></tr>';
               }).join('') + '</tbody></table>';
         }
 
-        // 4) 상점별 QTA(0분 기준) & 자체배달 취소비율(운영시간내 09:00~23:59 기준)
+        // 5) 상점별 QTA(7일/오늘변동/균일성) & 자체배달 취소비율 표 렌더링
         const sTableEl = document.getElementById('storeQtaSelfTable');
         if (sTableEl) {
           const convMap = (drivePayload && drivePayload.storeRcvConv) || {};
@@ -2046,25 +2867,105 @@
             const denom = selfDrops + convs;
             const cancelRate = denom >= 3 ? Math.round((selfDrops / denom) * 100) : 0;
             const isSelfHeavy = denom >= 3 && cancelRate >= 35;
-            const qtaVal = Number(s.avgDspToPkpMin || 0);
-            const latePrepFlag = qtaVal >= 14
-              ? '<span class="pill pill-urgent">0분기준 늦은출고 (' + qtaVal + '분)</span>'
-              : (qtaVal <= 8 ? ('<span class="pill pill-ok">0분기준 빠름 (' + qtaVal + '분)</span>') : ('<span class="pill pill-info">0분기준 ' + qtaVal + '분</span>'));
+            const offVal = getDashQtaOffset(s);
+            const td = s.todayDeltaMin;
+            const tdBadge = (td !== null && td !== undefined)
+              ? ('<span class="pill ' + (td >= 2 ? 'pill-urgent' : (td <= -2 ? 'pill-ok' : 'pill-info')) + '">' + (td > 0 ? '+' : '') + td + '분</span>')
+              : '<span class="pill pill-info">-</span>';
+            const consLabel = s.consistencyLabel || '보통';
+            const consCls = consLabel === '균일' ? 'pill-ok' : (consLabel.indexOf('불균일') !== -1 ? 'pill-warn' : 'pill-info');
+            const latePrepFlag = offVal >= 2
+              ? '<span class="pill pill-urgent">+' + offVal + '분 늦음</span>'
+              : (offVal <= -2 ? ('<span class="pill pill-ok">' + offVal + '분 일찍</span>') : ('<span class="pill pill-info">0분 정시</span>'));
             const selfBadge = isSelfHeavy
-              ? '<span class="pill pill-warn">운영시간내 자체 ' + cancelRate + '% (' + selfDrops + '/' + denom + ')</span>'
-              : '<span class="pill pill-info">' + (denom >= 3 ? ('운영시간내 ' + cancelRate + '%') : '운영시간내 표본부족') + '</span>';
+              ? '<span class="pill pill-warn">자체 ' + cancelRate + '%</span>'
+              : '<span class="pill pill-info">' + (denom >= 3 ? (cancelRate + '%') : '표본부족') + '</span>';
             return {
-              store: s.store, qtaVal: qtaVal, latePrepFlag: latePrepFlag, selfBadge: selfBadge, cancelRate: cancelRate
+              store: s.store, qtaVal: offVal, latePrepFlag: latePrepFlag, tdBadge: tdBadge,
+              consBadge: '<span class="pill ' + consCls + '">' + esc(consLabel) + '</span>',
+              selfBadge: selfBadge, cancelRate: cancelRate
             };
           }).sort(function (a, b) { return (b.cancelRate - a.cancelRate) || (b.qtaVal - a.qtaVal); });
 
           sTableEl.innerHTML = !sRows.length
             ? '<div class="empty-box">조건에 맞는 상점 QTA/자체배달 데이터가 없습니다.</div>'
-            : '<table><thead><tr><th>상점명</th><th>QTA (0분 기준)</th><th>자체배달 취소비율(운영시간내)</th></tr></thead><tbody>' +
+            : '<table><thead><tr><th>상점명</th><th>7일 QTA</th><th>오늘변동</th><th>균일성</th><th>자체배달</th></tr></thead><tbody>' +
               sRows.slice(0, 30).map(function (x) {
-                return '<tr><td><strong>' + esc(x.store) + '</strong></td><td>' + x.latePrepFlag + '</td><td>' + x.selfBadge + '</td></tr>';
+                return '<tr class="clickable-row' + (selectedChartStore === x.store ? ' is-selected-row' : '') + '" data-chart-store="' + esc(x.store) + '"><td><strong>' + esc(x.store) + '</strong></td><td>' + x.latePrepFlag + '</td><td>' + x.tdBadge + '</td><td>' + x.consBadge + '</td><td>' + x.selfBadge + '</td></tr>';
               }).join('') + '</tbody></table>';
         }
+
+        // 행 클릭 시 상단 그래프 대상 즉시 전환
+        document.querySelectorAll('#pane-learn tr[data-chart-store]').forEach(function (tr) {
+          tr.addEventListener('click', function () {
+            selectedChartStore = tr.getAttribute('data-chart-store') || '';
+            renderLearnTab();
+          });
+        });
+        document.querySelectorAll('#pane-learn tr[data-chart-rider]').forEach(function (tr) {
+          tr.addEventListener('click', function () {
+            selectedChartRider = tr.getAttribute('data-chart-rider') || '';
+            renderLearnTab();
+          });
+        });
+      }
+
+      const learnStoreSelEl = document.getElementById('learnChartStoreSel');
+      if (learnStoreSelEl) {
+        learnStoreSelEl.addEventListener('change', function () {
+          selectedChartStore = learnStoreSelEl.value || '';
+          renderLearnTab();
+        });
+      }
+      const learnRiderSelEl = document.getElementById('learnChartRiderSel');
+      if (learnRiderSelEl) {
+        learnRiderSelEl.addEventListener('change', function () {
+          selectedChartRider = learnRiderSelEl.value || '';
+          renderLearnTab();
+        });
+      }
+      const learnWhSelEl = document.getElementById('learnWorkHourRiderSel');
+      if (learnWhSelEl) {
+        learnWhSelEl.addEventListener('change', function () {
+          selectedChartRider = learnWhSelEl.value || '';
+          renderLearnTab();
+        });
+      }
+      const btnExportWhCsv = document.getElementById('btnExportRiderWorkHoursCsv');
+      if (btnExportWhCsv) {
+        btnExportWhCsv.addEventListener('click', function () {
+          const perfMap = (drivePayload && drivePayload.riderPerf) || {};
+          const list = Object.keys(perfMap).map(function (k) { return perfMap[k]; }).filter(Boolean);
+          if (!list.length) {
+            alert('추출할 기사 근무시간 데이터가 아직 없습니다.');
+            return;
+          }
+          const header = ['기사명', '주근무시간대', '핵심피크시간', '누적일수'];
+          for (let h = 0; h < 24; h += 1) header.push(String(h).padStart(2, '0') + '시(수행일/켜짐일)');
+          const rows = [header];
+          list.forEach(function (r) {
+            const wh = computeDashRiderWorkHours24(r);
+            const row = [
+              '"' + String(r.rider || '').replace(/"/g, '""') + '"',
+              '"' + String(wh.mainWindowText || '-').replace(/"/g, '""') + '"',
+              '"' + String(wh.peakText || '-').replace(/"/g, '""') + '"',
+              wh.trackedDays
+            ];
+            wh.hours.forEach(function (it) {
+              row.push(it.activeDays + '/' + it.onlineDays);
+            });
+            rows.push(row);
+          });
+          const csvStr = '\uFEFF' + rows.map(function (r) { return r.join(','); }).join('\n');
+          const blob = new Blob([csvStr], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'superhero_rider_work_hours_24h.csv';
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 300);
+        });
       }
       const lRiderInp = document.getElementById('learnSearchRiderInp');
       const lStoreInp = document.getElementById('learnSearchStoreInp');
@@ -2116,12 +3017,15 @@
       // TAB 4: 관리자 계정 승인/제한 관리
       // =====================================================================
       function renderUsersManageTab() {
+        const pendingEl = document.getElementById('pendingBadge');
+        const usersWrapEl = document.getElementById('usersTableWrap');
+        if (!pendingEl || !usersWrapEl) return;
         if (!currentSession || currentSession.role !== 'ADMIN') return;
         const users = getEffectiveUsersList(drivePayload);
         const pendingCnt = users.filter(function (u) { return u && u.status === 'PENDING'; }).length;
-        document.getElementById('pendingBadge').textContent = '승인대기 ' + pendingCnt + '명';
+        pendingEl.textContent = '승인대기 ' + pendingCnt + '명';
 
-        document.getElementById('usersTableWrap').innerHTML =
+        usersWrapEl.innerHTML =
           '<table><thead><tr><th>아이디</th><th>이름/직함</th><th>지사</th><th>권한</th><th>상태</th><th>관리</th></tr></thead><tbody>' +
           users.filter(function (u) { return u && u.id !== 'ondal78' && u.id !== 'admin'; }).map(function (u) {
             const stPill = u.status === 'APPROVED'
@@ -2191,23 +3095,31 @@
     })();
   </script>
 
-  <!-- 모든 메뉴 최하단 공통 Gemini 채팅 & 모바일 음성입력 독 -->
+  <!-- 모든 메뉴 최하단 공통 Gemini 채팅 & 모바일 음성입력·음성답변 독 -->
   <div id="geminiChatDock" class="ai-chat-dock">
     <div class="ai-chat-hdr">
       <div>
-        <strong style="font-size:13.5px;color:#1e3a8a;">🤖 제미나이 관제·실적 비서</strong>
+        <strong style="font-size:13.5px;color:#1e3a8a;">🤖 제미나이 관제 비서</strong>
         <span id="voiceStatusPill" class="pill pill-info" style="margin-left:6px;">음성 대기</span>
       </div>
-      <button id="btnClearAiChat" type="button" style="padding:4px 8px;font-size:11px;">대화 지우기</button>
+      <div style="display:flex;gap:5px;align-items:center;">
+        <button id="btnToggleTts" type="button" class="btn-green" style="padding:4px 8px;font-size:11px;" title="제미나이 답변을 음성으로 바로 읽어줍니다">🔊 음성답변 ON</button>
+        <button id="btnClearAiChat" type="button" style="padding:4px 8px;font-size:11px;">지우기</button>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+      <button type="button" class="btn-ai-preset" data-prompt="현재 급한 콜, 지연 경보, 0원/미배차 핵심 상황만 3줄 이내로 알려줘." style="padding:5px 9px;font-size:11.5px;background:#eff6ff;border-color:#93c5fd;color:#1e3a8a;">⚡ 지금 급한 콜·지연 요약</button>
+      <button type="button" class="btn-ai-preset" data-prompt="우리 지사 내에서 현재 문제가 있거나 백업이 필요한 세부 지역(예: 호탄동 일대, 진주역 일대 등)과 조치만 짧게 알려줘." style="padding:5px 9px;font-size:11.5px;background:#ecfdf5;border-color:#6ee7b7;color:#065f46;">📍 지사 내 문제 일대·백업 요약</button>
     </div>
 
     <div id="aiChatLog" class="ai-chat-log">
-      <div class="ai-msg-bot">안녕하세요! 현재 관제 현황, 기사/가게 실적, QTA·지연·자체배달 성향에 대해 궁금한 점을 물어보세요. 스마트폰에서는 🎤 음성 버튼을 눌러 말로 입력할 수 있습니다.</div>
+      <div class="ai-msg-bot">추천 버튼을 누르거나 🎤 음성 버튼으로 바로 물어보세요. 핵심만 짧게 답하고 음성으로 읽어드립니다.</div>
     </div>
 
     <div class="ai-chat-controls">
-      <input id="aiChatInput" type="text" placeholder="질문을 입력하거나 🎤 음성 버튼을 누르세요..." style="flex:1;min-width:180px;" />
-      <button id="btnVoiceInput" type="button" class="btn-amber" title="음성으로 채팅 입력">🎤 음성</button>
+      <input id="aiChatInput" type="text" placeholder="질문 입력 또는 🎤 음성 버튼 클릭..." style="flex:1;min-width:180px;" />
+      <button id="btnVoiceInput" type="button" class="btn-amber" title="마이크를 누르고 말하면 바로 질문됩니다">🎤 음성</button>
       <button id="btnSendAiChat" type="button" class="btn-primary">전송</button>
     </div>
 
@@ -2269,12 +3181,16 @@
           const snap = cached.liveSummary || {};
           const c = snap.counts || {};
           const rs = snap.riderSummary || {};
+          const brName = cached.branchName || '우리 지사';
+          const waitAreas = snap.waitingByZone || {};
+          const areaStr = Object.keys(waitAreas).map(function (k) { return k + ' ' + waitAreas[k] + '건'; }).join(', ') || '대기 없음';
+          const topAlerts = (Array.isArray(snap.alerts) ? snap.alerts : []).slice(0, 4).map(function (a) { return a.title || ''; }).filter(Boolean).join(' / ') || '없음';
           return [
-            '관할지역: ' + (snap.cityLabel || '진주시'),
-            '진행중콜: ' + (c.ourActive || 0) + '건 (접수 ' + (c.rcv || 0) + ', 요청 ' + (c.req || 0) + ', 배차 ' + (c.dsp || 0) + ', 픽업 ' + (c.pkp || 0) + ')',
-            '금일완료: ' + (c.doneToday || 0) + '건',
+            '소속지사: ' + brName,
+            '지사내 진행중콜: ' + (c.ourActive || 0) + '건 (접수 ' + (c.rcv || 0) + ', 요청 ' + (c.req || 0) + ', 배차 ' + (c.dsp || 0) + ', 픽업 ' + (c.pkp || 0) + ')',
+            '세부지역(일대) 대기: ' + areaStr,
             '기사현황: 수행 ' + (rs.working || 0) + '명 / 대기 ' + (rs.idle || 0) + '명 / 지연·문제 ' + (rs.problem || 0) + '명',
-            '경보수: ' + ((snap.alerts && snap.alerts.length) || 0) + '건'
+            '주요경보: ' + topAlerts
           ].join(' | ');
         } catch (e) {
           return '현재 동기화된 요약 정보 없음';
@@ -2301,7 +3217,8 @@
         const pendingEl = logEl && logEl.lastElementChild;
 
         const promptText =
-          '당신은 배달 관제 및 기사 수익 보호를 돕는 시니어 운영 비서입니다. 간결하고 명확하게 한국어로 답하세요.\n' +
+          '당신은 배달 관제 실무 비서입니다. 인사말, 서론, 부연설명, 마무리 멘트 등 쓸데없는 말은 모두 제거하세요.\n' +
+          '반드시 우리 지사 범위만 다루고, 넓은 권역 대신 세부 동·랜드마크(예: 호탄동 일대, 진주역 일대) 기준으로 문제가 발생한 일대와 조치만 2~4줄로 짧게 답하세요.\n' +
           '현재 관제 요약: ' + buildContextSummary() + '\n' +
           '질문: ' + q;
 
@@ -2328,6 +3245,7 @@
           if (pendingEl) pendingEl.remove();
           if (answer) {
             appendBotMsg(answer);
+            speakBotAnswer(answer);
           } else {
             appendBotMsg('응답 본문을 읽지 못했습니다: ' + JSON.stringify(data.error || data).slice(0, 200));
           }
@@ -2344,9 +3262,48 @@
         });
       }
 
+      let ttsEnabled = true;
+      const ttsBtn = document.getElementById('btnToggleTts');
+      function speakBotAnswer(text) {
+        if (!ttsEnabled || !text || typeof window.speechSynthesis === 'undefined') return;
+        try {
+          window.speechSynthesis.cancel();
+          const cleanSpeech = String(text)
+            .replace(/[*#`_~>\[\]]/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+          if (!cleanSpeech) return;
+          const utter = new SpeechSynthesisUtterance(cleanSpeech);
+          utter.lang = 'ko-KR';
+          utter.rate = 1.08;
+          window.speechSynthesis.speak(utter);
+        } catch (e) {}
+      }
+
+      if (ttsBtn) {
+        ttsBtn.addEventListener('click', function () {
+          ttsEnabled = !ttsEnabled;
+          ttsBtn.textContent = ttsEnabled ? '🔊 음성답변 ON' : '🔇 음성답변 OFF';
+          ttsBtn.className = ttsEnabled ? 'btn-green' : '';
+          if (!ttsEnabled && typeof window.speechSynthesis !== 'undefined') {
+            try { window.speechSynthesis.cancel(); } catch (e) {}
+          }
+        });
+      }
+
+      document.querySelectorAll('.btn-ai-preset[data-prompt]').forEach(function (pBtn) {
+        pBtn.addEventListener('click', function () {
+          const pTxt = pBtn.getAttribute('data-prompt') || '';
+          if (pTxt) askGemini(pTxt);
+        });
+      });
+
       if (clearBtn && logEl) {
         clearBtn.addEventListener('click', function () {
-          logEl.innerHTML = '<div class="ai-msg-bot">대화가 초기화되었습니다. 궁금한 내용을 입력하거나 음성으로 질문해 주세요.</div>';
+          if (typeof window.speechSynthesis !== 'undefined') {
+            try { window.speechSynthesis.cancel(); } catch (e) {}
+          }
+          logEl.innerHTML = '<div class="ai-msg-bot">대화가 초기화되었습니다. 추천 버튼이나 🎤 음성으로 바로 물어보세요.</div>';
         });
       }
 
