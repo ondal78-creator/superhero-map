@@ -2548,7 +2548,7 @@
           const u = new URL(baseUrl);
           u.searchParams.set('appkey', jsKey);
           u.searchParams.set('region', regionName);
-          u.searchParams.set('v', '4.49.28');
+          u.searchParams.set('v', '4.49.29');
           fullSrc = u.toString();
         } catch (e) { return; }
 
@@ -3992,8 +3992,9 @@
         __fbActiveUrl = '';
       }
 
+      const __DASH_DEFAULT_FB_SEALED = 'EP1:OyENHPeai7POtKaLorOJZHcRTiMODjGt4PzX8uvDrfaNhm5EBEMwLj1ZJQ4H6Pan1L6d3MtgY21Se0VGOgXkDPHO0dus44OKrA==';
       function startFirebaseLiveStreamIfConfigured() {
-        const fbSealed = (drivePayload && drivePayload.firebaseCfg && drivePayload.firebaseCfg.dbUrl) || '';
+        const fbSealed = (drivePayload && drivePayload.firebaseCfg && drivePayload.firebaseCfg.dbUrl) || __DASH_DEFAULT_FB_SEALED;
         const fbBase = unsealEpDash(fbSealed).replace(/\/+$/, '');
         const br = (drivePayload && drivePayload.branchName) || loadCfg().branch || '동진주';
         const safeBr = String(br).replace(/[.#$\[\]\/]+/g, '_').trim() || '동진주';
