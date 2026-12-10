@@ -479,7 +479,85 @@
       cursor: pointer;
     }
 
+
+    .live-detail-box {
+      display: none;
+      margin-bottom: 10px;
+      padding: 11px 13px;
+      border-radius: 10px;
+      background: #eff6ff;
+      border: 1.5px solid #3b82f6;
+      box-shadow: 0 3px 10px rgba(29, 78, 216, 0.10);
+    }
+    .live-detail-box.open { display: block; }
+    .live-call-card {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      padding: 7px 9px;
+      margin-top: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .live-map-click { cursor: pointer; transition: opacity 0.12s ease; }
+    .live-map-click:hover { opacity: 0.82; }
+
+    .sh-badge-btn {
+      padding: 6px 10px;
+      font-size: 11.5px;
+      font-weight: 800;
+      background: #eef2ff;
+      border-color: #818cf8;
+      color: #1e3a8a;
+    }
+    .sh-floating-badge {
+      display: none;
+      position: fixed;
+      right: 16px;
+      bottom: 18px;
+      z-index: 10000;
+      min-width: 112px;
+      max-width: 240px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 12.5px;
+      line-height: 1.25;
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.34);
+      border: 2px solid rgba(255, 255, 255, 0.78);
+      cursor: pointer;
+      user-select: none;
+      touch-action: none;
+      transition: background-color 0.25s ease, transform 0.14s ease, box-shadow 0.2s ease;
+      text-align: center;
+    }
+    .sh-floating-badge.open {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+    }
+    .sh-floating-badge:hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 14px 30px rgba(15, 23, 42, 0.42);
+    }
+    .sh-badge-count {
+      background: rgba(15, 23, 42, 0.28);
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
   </style>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
 </head>
 <body>
 
@@ -564,6 +642,7 @@
         <div id="hdrSyncMeta" class="sync-meta">구글 드라이브 동기화 대기 중...</div>
       </div>
       <div class="hdr-actions">
+        <button id="btnMinimizeToBadge" class="sh-badge-btn" type="button" title="창을 최소화해 알람 배지로 띄우기">🔘 배지화</button>
         <button id="btnSubManagerModal" class="btn-amber" type="button" style="display:none;" title="지사 하위 관리자 계정(최대 3개) 및 노출 항목 설정">👥 하위관리자</button>
         <button id="btnRefreshNow" class="btn-green" type="button">🔄 최신 동기화</button>
         <button id="btnCopyMagicLink" class="btn-primary" type="button" title="웹앱 주소가 포함된 원클릭 접속 링크 복사">🔗 폰 접속링크 복사</button>
@@ -606,18 +685,73 @@
           <div id="liveAlertsList"></div>
         </div>
 
-        <!-- 2단(중단): 실시간 관제 지도 -->
+        <!-- 2단(중단): 실시간 관제 지도 (카카오 실지도 + 권역도 전환) -->
         <div id="liveMapCard" class="chart-card" style="margin-bottom:10px;">
-          <div class="chart-hdr">
-            <span>🗺️ 실시간 관제 지도</span>
-            <span id="liveMapZoneBadge" class="pill pill-info">관할 권역 스냅샷</span>
+          <div class="chart-hdr" style="flex-wrap:wrap;gap:6px;">
+            <span>🗺️ 실시간 관제 지도 <span id="liveMapZoneBadge" class="pill pill-info" style="margin-left:4px;">카카오 실지도</span></span>
+            <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;">
+              <button id="btnLiveMapMode" type="button" class="btn-primary" style="padding:3px 8px;font-size:11px;">🗺️ 실지도</button>
+              <button id="btnLiveMapRoutes" type="button" class="btn-green" style="padding:3px 8px;font-size:11px;">🔀 동선표시</button>
+              <button id="btnLiveMapReload" type="button" style="padding:3px 8px;font-size:11px;" title="카카오 실지도 새로고침">🔄</button>
+            </div>
           </div>
-          <div id="liveMapCanvas" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:8px;overflow-x:auto;"></div>
+          <div id="liveKakaoMapWrap" style="width:100%;height:390px;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;background:#e2e8f0;position:relative;">
+            <iframe id="liveKakaoMapFrame" title="실시간 카카오 관제 지도" style="width:100%;height:100%;border:0;display:block;" loading="lazy"></iframe>
+          </div>
+          <div id="liveMapCanvas" style="display:none;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:8px;overflow-x:auto;"></div>
+        </div>
+
+        <!-- 선택 기사 실시간 상세 카드 (기사 행 또는 지도 핀 클릭 시 표시) -->
+        <div id="liveRiderDetailBox" class="live-detail-box"></div>
+
+        <!-- 하위 관리자 맞춤형 놓친 콜·중간픽업·상호콜교환(손해없음 대전제) 패널 -->
+        <div id="subCollabCard" class="chart-card" style="margin-bottom:10px;border-color:#93c5fd;background:#f8fafc;">
+          <div class="chart-hdr" style="flex-wrap:wrap;gap:6px;">
+            <span>🤝 내 중심 관제 · 놓친 콜 &amp; 상호 콜 교환 <span style="font-size:11px;font-weight:600;color:#475569;">(양측 손해 없음 대전제)</span></span>
+            <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
+              <button id="btnToggleSwapTolerance" type="button" style="padding:3px 8px;font-size:11.5px;background:#ffffff;border-color:#94a3b8;">⚙️ 허용오차 조절</button>
+              <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:800;color:#1e3a8a;background:#eff6ff;padding:3px 9px;border-radius:8px;border:1px solid #93c5fd;cursor:pointer;">
+                <input id="subSwapCheckBox" type="checkbox" checked />
+                <span>체크(상호 콜 교환·백업)</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- 손해 없음 기준(시간 단축폭 · 금액 허용 오차) 조절 패널 -->
+          <div id="swapToleranceBox" style="display:none;margin-bottom:8px;padding:9px 10px;border-radius:8px;background:#ffffff;border:1px solid #cbd5e1;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:7px;">
+              <span style="font-size:11.5px;font-weight:800;color:#1e3a8a;">🎛️ 양측 손해 없음 허용 기준 설정</span>
+              <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                <button type="button" class="btn-swap-preset" data-preset="STRICT" style="padding:3px 7px;font-size:11px;">🔒 엄격 (손실 0원 · 3분↑)</button>
+                <button type="button" class="btn-swap-preset" data-preset="STANDARD" style="padding:3px 7px;font-size:11px;">⚖️ 표준 (±200원 · 2분↑)</button>
+                <button type="button" class="btn-swap-preset" data-preset="FLEX" style="padding:3px 7px;font-size:11px;">🔓 유연 (±1,000원 · 1분↑)</button>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:8px;font-size:11.5px;">
+              <div>
+                <div style="font-weight:700;color:#334155;margin-bottom:2px;">⏱️ 최소 시간 단축폭: <strong id="lblMinSavedMin" style="color:#1d4ed8;">2.0분</strong></div>
+                <input id="inpMinSavedMin" type="range" min="0.5" max="10" step="0.5" value="2.0" style="width:100%;" />
+              </div>
+              <div>
+                <div style="font-weight:700;color:#334155;margin-bottom:2px;">💰 금액 허용 오차: <strong id="lblMaxMoneyLoss" style="color:#047857;">±200원</strong></div>
+                <input id="inpMaxMoneyLoss" type="range" min="0" max="2000" step="100" value="200" style="width:100%;" />
+              </div>
+              <div>
+                <div style="font-weight:700;color:#334155;margin-bottom:2px;">🕒 개인 지연 허용 오차: <strong id="lblMaxTimeSlip" style="color:#d97706;">0.5분</strong></div>
+                <input id="inpMaxTimeSlip" type="range" min="0" max="3" step="0.5" value="0.5" style="width:100%;" />
+              </div>
+            </div>
+          </div>
+
+          <div id="subCollabBody" style="font-size:12px;"></div>
         </div>
 
         <!-- 3단(하단): 수행 중 기사 · 관리자 현황 -->
         <div id="liveRidersCard" class="chart-card">
-          <div class="chart-hdr"><span>🏍️ 수행 중 기사 · 관리자 현황</span></div>
+          <div class="chart-hdr" style="flex-wrap:wrap;gap:6px;">
+            <span>🏍️ 수행 중 기사 · 관리자 현황 <span style="font-size:11px;font-weight:600;color:#64748b;">(기사 클릭 시 보유 콜·동선 상세 보기)</span></span>
+            <span id="liveZoneFilterChip" style="display:none;font-size:11px;font-weight:800;color:#1d4ed8;background:#dbeafe;padding:2px 8px;border-radius:10px;cursor:pointer;" title="클릭 시 지역 필터 해제"></span>
+          </div>
           <div id="liveRidersList"></div>
         </div>
       </div>
@@ -799,12 +933,28 @@
         <button id="btnCloseSubModal" type="button" style="padding:4px 9px;">✕ 닫기</button>
       </div>
 
+      <div id="subQuotaAssignBar" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:9px;padding:8px 12px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div style="font-size:12px;font-weight:800;color:#0f172a;">
+          🎯 지사 하위 접속자 할당 한도: <strong id="subQuotaCurrentText" style="color:#1d4ed8;">3</strong> / 최대 10개
+        </div>
+        <div id="subQuotaMasterControls" style="display:flex;gap:6px;align-items:center;">
+          <select id="subQuotaSelect" style="width:auto;padding:4px 8px;font-size:12px;">
+            <option value="0">0개</option><option value="1">1개</option><option value="2">2개</option>
+            <option value="3" selected>3개</option><option value="4">4개</option><option value="5">5개</option>
+            <option value="6">6개</option><option value="7">7개</option><option value="8">8개</option>
+            <option value="9">9개</option><option value="10">10개</option>
+          </select>
+          <button id="btnSaveSubQuota" class="btn-amber" type="button" style="padding:4px 9px;font-size:11.5px;">한도 할당</button>
+        </div>
+      </div>
+
       <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:9px;padding:10px 12px;margin-bottom:12px;">
-        <div style="font-size:12.5px;font-weight:800;color:#1e40af;margin-bottom:8px;">➕ 새 하위 관리자 추가</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:6px;">
+        <div style="font-size:12.5px;font-weight:800;color:#1e40af;margin-bottom:8px;">➕ 새 하위 접속자(라이더/관리자) 추가</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;margin-bottom:6px;">
           <input id="subNewIdInp" type="text" placeholder="아이디 (중복불가)" />
-          <input id="subNewPwInp" type="password" placeholder="비밀번호 (4자 이상)" />
-          <input id="subNewNameInp" type="text" placeholder="이름/직함 (예: 야간팀장)" />
+          <input id="subNewPwInp" type="password" placeholder="비번 (암호화저장)" />
+          <input id="subNewNameInp" type="text" placeholder="별칭/직함 (예: 야간반)" />
+          <input id="subNewRiderInp" type="text" placeholder="중심 라이더명 (예: 홍길동)" />
         </div>
         <div style="font-size:11.5px;font-weight:800;color:#334155;margin-top:6px;">표시 허용 항목 선택:</div>
         <div class="perm-grid">
@@ -820,7 +970,7 @@
         </div>
       </div>
 
-      <div style="font-size:12.5px;font-weight:800;color:#0f172a;margin-bottom:6px;">📋 등록된 하위 관리자 목록 (<span id="subMgrCountBadge">0</span>/3)</div>
+      <div style="font-size:12.5px;font-weight:800;color:#0f172a;margin-bottom:6px;">📋 등록된 하위 관리자 목록 (<span id="subMgrCountBadge">0</span>/<span id="subMgrQuotaBadge">3</span>)</div>
       <div id="subMgrListWrap" class="table-wrap"></div>
     </div>
   </div>
@@ -1110,6 +1260,15 @@
           const json = await resp.json();
           if (!json || json.ok === false) {
             const errCode = (json && json.error) || '웹앱 응답 오류';
+            if (errCode === 'SESSION_TAKEN_OVER') {
+              saveSession(null);
+              currentSession = null;
+              appWrap.classList.remove('open');
+              authScreen.style.display = 'flex';
+              authMsg.style.color = '#dc2626';
+              authMsg.textContent = '⚠️ 다른 기기에 접속이 되었습니다. 기존 기기 접속이 종료되었습니다.';
+              return { ok: false, error: '다른 기기에 접속이 되었습니다.' };
+            }
             if (canRetry && (errCode === 'UNAUTHORIZED_OR_EXPIRED_SESSION' || !tok)) {
               const refreshed = await reauthSessionIfNeeded(cfg);
               if (refreshed) {
@@ -1275,6 +1434,7 @@
         currentSession = {
           id: uObj.id,
           name: uObj.name || uObj.id,
+          riderName: (uObj && uObj.riderName) ? String(uObj.riderName).trim() : '',
           branch: resolvedBranch,
           role: uObj.role || 'USER',
           permissions: uObj.permissions || null,
@@ -1464,6 +1624,21 @@
         }
       }
 
+      let currentBranchSubQuota = 3;
+
+      function syncSubQuotaUi() {
+        const qVal = Math.max(0, Math.min(10, Number(currentBranchSubQuota || 3)));
+        const txtEl = document.getElementById('subQuotaCurrentText');
+        const qBadge = document.getElementById('subMgrQuotaBadge');
+        const selEl = document.getElementById('subQuotaSelect');
+        const masterCtrl = document.getElementById('subQuotaMasterControls');
+        if (txtEl) txtEl.textContent = String(qVal);
+        if (qBadge) qBadge.textContent = String(qVal);
+        if (selEl) selEl.value = String(qVal);
+        const canAssignQuota = Boolean(currentSession && (currentSession.id === 'ondal78' || currentSession.role === 'ADMIN'));
+        if (masterCtrl) masterCtrl.style.display = canAssignQuota ? 'flex' : 'none';
+      }
+
       function renderSubManagerList() {
         const wrap = document.getElementById('subMgrListWrap');
         const cntEl = document.getElementById('subMgrCountBadge');
@@ -1475,16 +1650,17 @@
           return u && u.role === 'SUB_MANAGER' && (!u.branch || u.branch === myBr);
         });
         if (cntEl) cntEl.textContent = String(subs.length);
+        syncSubQuotaUi();
         if (!subs.length) {
-          wrap.innerHTML = '<div class="empty-box" style="padding:14px;">등록된 하위 관리자가 없습니다. 위에서 최대 3개까지 생성할 수 있습니다.</div>';
+          wrap.innerHTML = '<div class="empty-box" style="padding:14px;">등록된 하위 접속자가 없습니다. (현재 한도: ' + currentBranchSubQuota + '개 · 최대 10개)</div>';
           return;
         }
-        wrap.innerHTML = '<table><thead><tr><th>아이디</th><th>이름</th><th>허용 항목 (체크 변경 후 저장)</th><th>관리</th></tr></thead><tbody>' +
+        wrap.innerHTML = '<table><thead><tr><th>아이디</th><th>중심 라이더</th><th>허용 기능 (체크 후 저장)</th><th>삭제</th></tr></thead><tbody>' +
           subs.map(function (u) {
             const p = u.permissions || { alerts: true, map: true, riders: true, gemini: true, tendency: false };
             return '<tr>' +
-              '<td><strong>' + esc(u.id) + '</strong></td>' +
-              '<td>' + esc(u.name || '-') + '</td>' +
+              '<td><strong>' + esc(u.id) + '</strong><div style="font-size:10.5px;color:#64748b;">' + esc(u.name || '') + '</div></td>' +
+              '<td><input type="text" class="sub-edit-rider" data-uid="' + esc(u.id) + '" value="' + esc(u.riderName || '') + '" placeholder="라이더명" style="width:105px;padding:4px 6px;font-size:11.5px;" /></td>' +
               '<td>' +
                 '<label style="margin-right:6px;"><input type="checkbox" class="sub-edit-chk" data-uid="' + esc(u.id) + '" data-perm="alerts"' + (p.alerts !== false ? ' checked' : '') + ' />경보</label>' +
                 '<label style="margin-right:6px;"><input type="checkbox" class="sub-edit-chk" data-uid="' + esc(u.id) + '" data-perm="map"' + (p.map !== false ? ' checked' : '') + ' />지도</label>' +
@@ -1506,13 +1682,15 @@
             wrap.querySelectorAll('.sub-edit-chk[data-uid="' + uid + '"]').forEach(function (chk) {
               perms[chk.getAttribute('data-perm')] = Boolean(chk.checked);
             });
+            const rInp = wrap.querySelector('.sub-edit-rider[data-uid="' + uid + '"]');
+            const nextRider = rInp ? String(rInp.value || '').trim() : '';
             const fb = document.getElementById('subMgrFeedback');
             btn.disabled = true;
-            const res = await callManageSubUsers('update', { id: uid, permissions: perms });
+            const res = await callManageSubUsers('update', { id: uid, riderName: nextRider, permissions: perms });
             btn.disabled = false;
             if (fb) {
               fb.style.color = res.ok ? '#059669' : '#dc2626';
-              fb.textContent = res.ok ? ('✅ [' + uid + '] 권한이 저장되었습니다.') : ('오류: ' + (res.error || '저장 실패'));
+              fb.textContent = res.ok ? ('✅ [' + uid + '] 라이더 및 기능 권한이 저장되었습니다.') : ('오류: ' + (res.error || '저장 실패'));
             }
             if (res.ok) renderSubManagerList();
           });
@@ -1521,7 +1699,7 @@
         wrap.querySelectorAll('.btn-del-sub-user').forEach(function (btn) {
           btn.addEventListener('click', async function () {
             const uid = btn.getAttribute('data-uid');
-            if (!window.confirm('하위 관리자 [' + uid + '] 계정을 삭제하시겠습니까?')) return;
+            if (!window.confirm('하위 접속자 [' + uid + '] 계정을 삭제하시겠습니까?')) return;
             const fb = document.getElementById('subMgrFeedback');
             btn.disabled = true;
             const res = await callManageSubUsers('delete', { id: uid });
@@ -1535,15 +1713,43 @@
         });
       }
 
+      const saveQuotaBtn = document.getElementById('btnSaveSubQuota');
+      if (saveQuotaBtn) {
+        saveQuotaBtn.addEventListener('click', async function () {
+          const selEl = document.getElementById('subQuotaSelect');
+          const fb = document.getElementById('subMgrFeedback');
+          const qNum = Math.max(0, Math.min(10, parseInt(selEl ? selEl.value : '3', 10) || 0));
+          saveQuotaBtn.disabled = true;
+          const res = await callManageSubUsers('set_quota', { quota: qNum });
+          saveQuotaBtn.disabled = false;
+          if (res && res.ok) {
+            currentBranchSubQuota = res.quota !== undefined ? Number(res.quota) : qNum;
+            syncSubQuotaUi();
+            renderSubManagerList();
+          }
+          if (fb) {
+            fb.style.color = (res && res.ok) ? '#059669' : '#dc2626';
+            fb.textContent = (res && res.ok)
+              ? ('✅ 지사 하위 접속자 한도가 ' + currentBranchSubQuota + '개로 할당되었습니다.')
+              : ('⚠️ ' + ((res && res.error) || '한도 할당 실패'));
+          }
+        });
+      }
+
       const openSubModalBtn = document.getElementById('btnSubManagerModal');
       const closeSubModalBtn = document.getElementById('btnCloseSubModal');
       const subModalEl = document.getElementById('subManagerModal');
       if (openSubModalBtn && subModalEl) {
-        openSubModalBtn.addEventListener('click', function () {
+        openSubModalBtn.addEventListener('click', async function () {
           subModalEl.classList.add('open');
           subModalEl.setAttribute('aria-hidden', 'false');
           const fb = document.getElementById('subMgrFeedback');
           if (fb) fb.textContent = '';
+          const cfg = loadCfg();
+          const myBr = cfg.branch || (currentSession && currentSession.branch) || '동진주';
+          if (drivePayload && drivePayload.subQuotas && drivePayload.subQuotas[myBr] !== undefined) {
+            currentBranchSubQuota = Number(drivePayload.subQuotas[myBr]);
+          }
           renderSubManagerList();
         });
       }
@@ -1559,6 +1765,7 @@
           const uid = String((document.getElementById('subNewIdInp') && document.getElementById('subNewIdInp').value) || '').trim();
           const upw = String((document.getElementById('subNewPwInp') && document.getElementById('subNewPwInp').value) || '').trim();
           const uname = String((document.getElementById('subNewNameInp') && document.getElementById('subNewNameInp').value) || '').trim();
+          const rname = String((document.getElementById('subNewRiderInp') && document.getElementById('subNewRiderInp').value) || '').trim();
           const fb = document.getElementById('subMgrFeedback');
           if (!uid || upw.length < 4) {
             if (fb) { fb.style.color = '#dc2626'; fb.textContent = '아이디와 4자 이상의 비밀번호를 입력해 주세요.'; }
@@ -1573,16 +1780,18 @@
           };
           createSubBtn.disabled = true;
           const pwHash = await sha256Client(upw);
-          const res = await callManageSubUsers('create', { id: uid, pwHash: pwHash, name: uname || uid, permissions: perms });
+          const res = await callManageSubUsers('create', { id: uid, pwHash: pwHash, name: uname || uid, riderName: rname, permissions: perms });
           createSubBtn.disabled = false;
+          if (res && res.quota !== undefined) currentBranchSubQuota = Number(res.quota);
           if (fb) {
-            fb.style.color = res.ok ? '#059669' : '#dc2626';
-            fb.textContent = res.ok ? ('✅ 하위 관리자 [' + uid + '] 생성 완료!') : ('⚠️ ' + (res.error || '생성 실패'));
+            fb.style.color = (res && res.ok) ? '#059669' : '#dc2626';
+            fb.textContent = (res && res.ok) ? ('✅ 하위 접속자 [' + uid + '] 생성 완료!') : ('⚠️ ' + ((res && res.error) || '생성 실패'));
           }
-          if (res.ok) {
+          if (res && res.ok) {
             if (document.getElementById('subNewIdInp')) document.getElementById('subNewIdInp').value = '';
             if (document.getElementById('subNewPwInp')) document.getElementById('subNewPwInp').value = '';
             if (document.getElementById('subNewNameInp')) document.getElementById('subNewNameInp').value = '';
+            if (document.getElementById('subNewRiderInp')) document.getElementById('subNewRiderInp').value = '';
             renderSubManagerList();
           }
         });
@@ -1783,10 +1992,11 @@
             Object.keys(riders).forEach(function (rk) {
               const rr = riders[rk];
               if (!rr) return;
-              const activeM = calcMergedActiveMinutes(rr.intervals || []);
-              const spanM = (rr.firstMs && rr.lastMs && rr.lastMs > rr.firstMs && rr.firstMs < Infinity)
+              const hasIvs = Array.isArray(rr.intervals) && rr.intervals.length > 0;
+              const activeM = hasIvs ? calcMergedActiveMinutes(rr.intervals) : Number(rr.activeMin || 0);
+              const spanM = hasIvs && rr.firstMs && rr.lastMs && rr.lastMs > rr.firstMs && rr.firstMs < Infinity
                 ? Math.max(activeM, Math.round(((rr.lastMs - rr.firstMs) / 60000) * 10) / 10)
-                : activeM;
+                : Math.max(activeM, Number(rr.spanMin || 0));
 
               const ph = getPhoneDigits(rk) || String(rr.phone || '').replace(/[^0-9]/g, '');
               let targetKey = rk;
@@ -2154,12 +2364,527 @@
       // =====================================================================
       // TAB 2: 실시간 관제 현황 스냅샷 렌더링
       // =====================================================================
+      // [v4.49.22] 대시보드 카카오 실지도 iframe 브릿지 (PC와 동일한 핀·동선·클릭 연동)
+      const DASH_KAKAO_SALT = 'SH_DJJ_2026_MAP_VAULT_#91';
+      const DASH_ENC_VIEWER_URL = 'ENC1:xcevoZvDMCx9S14VH0+glaPOhIh2cYE0RD8o7A/zjKHDlL2WbXlTKQQbCqf/yrez';
+      const DASH_ENC_JS_KEY = 'ENC1:yNft5ovOeTsnEAgWR0yti6HZ199kLJYrF2JlshyhwPA=';
+      let liveMapViewMode = 'REAL'; // 'REAL' | 'SVG'
+      let liveMapShowRoutes = true;
+      let lastDashKakaoSrc = '';
+      let lastDashKakaoPayload = null;
+      let lastDashKakaoDigest = '';
+
+      function decryptDashKakaoStr(cipher) {
+        const str = String(cipher || '').trim();
+        if (!str) return '';
+        if (str.indexOf('ENC1:') !== 0) return str;
+        try {
+          const bin = atob(str.slice(5));
+          const raw = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i += 1) raw[i] = bin.charCodeAt(i);
+          const salt = new TextEncoder().encode(DASH_KAKAO_SALT);
+          const out = new Uint8Array(raw.length);
+          for (let i = 0; i < raw.length; i += 1) {
+            const k = (salt[i % salt.length] + (i * 17) + 0x5A) & 0xFF;
+            out[i] = raw[i] ^ k;
+          }
+          return new TextDecoder().decode(out);
+        } catch (e) { return ''; }
+      }
+
+      const DASH_ZONE_GPS_FALLBACK = [
+        { keys: ['충무공', '혁신'], lat: 35.1725, lng: 128.1465 },
+        { keys: ['금산'], lat: 35.1970, lng: 128.1510 },
+        { keys: ['문산'], lat: 35.1665, lng: 128.1720 },
+        { keys: ['초전', '장재'], lat: 35.2035, lng: 128.1260 },
+        { keys: ['하대'], lat: 35.1885, lng: 128.1210 },
+        { keys: ['상대', '상평'], lat: 35.1775, lng: 128.1200 },
+        { keys: ['가좌', '호탄', '진주역', '개양'], lat: 35.1560, lng: 128.1110 },
+        { keys: ['정촌'], lat: 35.1280, lng: 128.1030 },
+        { keys: ['평거', '신안'], lat: 35.1765, lng: 128.0680 },
+        { keys: ['이현', '유곡'], lat: 35.1965, lng: 128.0750 },
+        { keys: ['칠암', '망경'], lat: 35.1745, lng: 128.0970 },
+        { keys: ['중앙', '시내'], lat: 35.1845, lng: 128.0965 }
+      ];
+
+      function guessDashZoneLatLng(txt) {
+        const s = String(txt || '');
+        for (let i = 0; i < DASH_ZONE_GPS_FALLBACK.length; i += 1) {
+          const z = DASH_ZONE_GPS_FALLBACK[i];
+          for (let j = 0; j < z.keys.length; j += 1) {
+            if (s.indexOf(z.keys[j]) !== -1) return { lat: z.lat, lng: z.lng };
+          }
+        }
+        return { lat: 35.1845, lng: 128.0965 };
+      }
+
+      const DASH_RIDER_COLORS = ['#0284c7', '#ea580c', '#7c3aed', '#059669', '#d97706', '#db2777', '#0891b2', '#dc2626'];
+
+      function buildDashKakaoPayloadFromSnap(snap, filteredRiders) {
+        const region = (snap && snap.cityLabel) || '진주시';
+        const selFilter = selectedLiveRiderName || selectedLiveZoneName || '';
+        if (snap && snap.mapPayload && Array.isArray(snap.mapPayload.actors)) {
+          return Object.assign({}, snap.mapPayload, {
+            region: snap.mapPayload.region || region,
+            showRoutes: Boolean(liveMapShowRoutes),
+            selectedFilter: selFilter
+          });
+        }
+        // 구버전 PC 스냅샷 호환용 폴백 페이로드 자동 생성
+        const rList = Array.isArray(filteredRiders) ? filteredRiders : [];
+        const actors = rList.map(function (r, idx) {
+          const base = guessDashZoneLatLng(r.zoneName || '');
+          const jLat = ((idx % 5) - 2) * 0.0005;
+          const jLng = (Math.floor(idx / 5) % 5 - 2) * 0.0005;
+          const lat = base.lat + jLat;
+          const lng = base.lng + jLng;
+          const calls = (Array.isArray(r.calls) ? r.calls : []).map(function (cl, cIdx) {
+            const sPt = guessDashZoneLatLng(cl.store || r.zoneName || '');
+            const dPt = guessDashZoneLatLng(cl.destShort || r.zoneName || '');
+            const isVroongC = String(cl.store || '').indexOf('[부릉]') !== -1;
+            return {
+              status: cl.status || '배차',
+              isPicked: cl.status === '픽업',
+              isVroong: isVroongC,
+              callSource: isVroongC ? '부릉' : '자사',
+              store: cl.store || '-',
+              storeAddr: '',
+              storeZone: r.zoneName || '',
+              storeLat: sPt.lat + ((cIdx % 3) - 1) * 0.0003,
+              storeLng: sPt.lng + ((cIdx % 3) - 1) * 0.0003,
+              destAddr: cl.destShort || '',
+              destZone: cl.destShort || '',
+              destLat: dPt.lat + ((cIdx % 3) - 1) * 0.0003,
+              destLng: dPt.lng + ((cIdx % 3) - 1) * 0.0003,
+              remMin: cl.remMin || 0,
+              finishClock: cl.finishClock || ''
+            };
+          });
+          return {
+            name: String(r.name || '').replace(/^👑\s*/, ''),
+            riderColor: DASH_RIDER_COLORS[idx % DASH_RIDER_COLORS.length],
+            isManager: Boolean(r.isManager),
+            isOtherBranch: false,
+            isStandby: Number(r.activeCount || 0) === 0,
+            hasVroong: Boolean(r.isVroongLinked),
+            hasLiveGps: true,
+            lat: lat,
+            lng: lng,
+            gpsLat: lat,
+            gpsLng: lng,
+            totalRemMin: r.totalRemMin || 0,
+            totalFinishClock: r.totalFinishClock || '',
+            maxOverrun: r.problemLevel === 'URGENT' ? 16 : (r.problemLevel === 'WARN' ? 11 : -5),
+            routeText: r.summaryLine || '',
+            zoneName: r.zoneName || '',
+            currAddr: r.zoneName || '',
+            calls: calls
+          };
+        });
+
+        const zWait = (snap && snap.waitingByZone) || {};
+        const waitingOrders = [];
+        Object.keys(zWait).forEach(function (zn, zIdx) {
+          const cnt = Number(zWait[zn] || 0);
+          const pt = guessDashZoneLatLng(zn);
+          for (let k = 0; k < Math.min(cnt, 5); k += 1) {
+            waitingOrders.push({
+              key: 'W_' + zIdx + '_' + k,
+              status: '요청',
+              isReceptionOnly: false,
+              isVroong: false,
+              store: zn + ' 대기콜 #' + (k + 1),
+              zoneName: zn,
+              storeZone: zn,
+              storeLat: pt.lat + (k - 1) * 0.00035,
+              storeLng: pt.lng + (k - 1) * 0.00035,
+              destZone: zn,
+              destLat: pt.lat + 0.001,
+              destLng: pt.lng + 0.001
+            });
+          }
+        });
+
+        return {
+          region: region,
+          showRoutes: Boolean(liveMapShowRoutes),
+          showOtherBranch: false,
+          thinSolidRoutes: true,
+          receptionDimGray: true,
+          selectedFilter: selFilter,
+          actors: actors,
+          waitingOrders: waitingOrders
+        };
+      }
+
+      function syncDashKakaoRealMap(snap, filteredRiders, forcePost) {
+        const realWrap = document.getElementById('liveKakaoMapWrap');
+        const svgCanvas = document.getElementById('liveMapCanvas');
+        const frame = document.getElementById('liveKakaoMapFrame');
+        const modeBtn = document.getElementById('btnLiveMapMode');
+        const routeBtn = document.getElementById('btnLiveMapRoutes');
+        if (modeBtn) {
+          modeBtn.textContent = liveMapViewMode === 'REAL' ? '🗺️ 실지도' : '📐 권역도';
+          modeBtn.className = liveMapViewMode === 'REAL' ? 'btn-primary' : '';
+        }
+        if (routeBtn) {
+          routeBtn.textContent = liveMapShowRoutes ? '🔀 동선표시' : '🔀 동선숨김';
+          routeBtn.className = liveMapShowRoutes ? 'btn-green' : '';
+          routeBtn.style.display = liveMapViewMode === 'REAL' ? '' : 'none';
+        }
+        if (realWrap) realWrap.style.display = liveMapViewMode === 'REAL' ? 'block' : 'none';
+        if (svgCanvas) svgCanvas.style.display = liveMapViewMode === 'REAL' ? 'none' : 'block';
+        if (liveMapViewMode !== 'REAL' || !frame || !snap) return;
+
+        const kmCfg = (drivePayload && drivePayload.kakaoMapCfg) || {};
+        let baseUrl = decryptDashKakaoStr(kmCfg.viewerUrl || '') || decryptDashKakaoStr(DASH_ENC_VIEWER_URL);
+        const jsKey = decryptDashKakaoStr(kmCfg.jsKey || '') || decryptDashKakaoStr(DASH_ENC_JS_KEY);
+        if (!baseUrl || !jsKey) return;
+        if (!/^https?:\/\//i.test(baseUrl)) baseUrl = 'https://' + baseUrl;
+
+        const regionName = (snap && snap.cityLabel) || '진주시';
+        let fullSrc = '';
+        try {
+          const u = new URL(baseUrl);
+          u.searchParams.set('appkey', jsKey);
+          u.searchParams.set('region', regionName);
+          u.searchParams.set('v', '4.49.27');
+          fullSrc = u.toString();
+        } catch (e) { return; }
+
+        if (lastDashKakaoSrc !== fullSrc) {
+          lastDashKakaoSrc = fullSrc;
+          lastDashKakaoDigest = '';
+          frame.src = fullSrc;
+        }
+
+        const payload = buildDashKakaoPayloadFromSnap(snap, filteredRiders);
+        lastDashKakaoPayload = payload;
+        const digest = JSON.stringify(payload);
+        if ((forcePost || digest !== lastDashKakaoDigest) && frame.contentWindow) {
+          lastDashKakaoDigest = digest;
+          try {
+            frame.contentWindow.postMessage({ type: 'SUPERHERO_MAP_DATA', payload: payload }, '*');
+          } catch (e) {}
+        }
+      }
+
+      window.addEventListener('message', function (ev) {
+        const msg = ev && ev.data;
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'SUPERHERO_MAP_READY') {
+          const frame = document.getElementById('liveKakaoMapFrame');
+          if (frame && frame.contentWindow && lastDashKakaoPayload) {
+            try {
+              frame.contentWindow.postMessage({ type: 'SUPERHERO_MAP_DATA', payload: lastDashKakaoPayload }, '*');
+            } catch (e) {}
+          }
+        } else if (msg.type === 'SUPERHERO_MAP_SELECT') {
+          const val = String(msg.filterValue || '').trim();
+          const snap = (drivePayload && drivePayload.liveSummary) || null;
+          const allR = (snap && Array.isArray(snap.riders)) ? snap.riders : [];
+          const hitRider = allR.find(function (r) {
+            if (!r || !r.name) return false;
+            const cleanR = String(r.name).replace(/^👑\s*/, '').trim();
+            return r.name === val || cleanR === val || cleanR.indexOf(val) !== -1 || val.indexOf(cleanR) !== -1;
+          });
+          if (hitRider) {
+            selectedLiveRiderName = (selectedLiveRiderName === hitRider.name) ? '' : hitRider.name;
+            renderLiveTab();
+            if (selectedLiveRiderName) {
+              const dBox = document.getElementById('liveRiderDetailBox');
+              if (dBox && dBox.scrollIntoView) dBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+          } else if (val) {
+            selectedLiveZoneName = (selectedLiveZoneName === val) ? '' : val;
+            renderLiveTab();
+          }
+        }
+      });
+
+      const btnLiveMapModeEl = document.getElementById('btnLiveMapMode');
+      if (btnLiveMapModeEl) {
+        btnLiveMapModeEl.addEventListener('click', function () {
+          liveMapViewMode = (liveMapViewMode === 'REAL') ? 'SVG' : 'REAL';
+          renderLiveTab();
+        });
+      }
+      const btnLiveMapRoutesEl = document.getElementById('btnLiveMapRoutes');
+      if (btnLiveMapRoutesEl) {
+        btnLiveMapRoutesEl.addEventListener('click', function () {
+          liveMapShowRoutes = !liveMapShowRoutes;
+          lastDashKakaoDigest = '';
+          renderLiveTab();
+        });
+      }
+      const btnLiveMapReloadEl = document.getElementById('btnLiveMapReload');
+      if (btnLiveMapReloadEl) {
+        btnLiveMapReloadEl.addEventListener('click', function () {
+          const frame = document.getElementById('liveKakaoMapFrame');
+          lastDashKakaoSrc = '';
+          lastDashKakaoDigest = '';
+          if (frame) frame.src = 'about:blank';
+          renderLiveTab();
+        });
+      }
+
+      let selectedLiveRiderName = '';
+      let selectedLiveZoneName = '';
+
+      function renderLiveRiderDetailCard(allRiders) {
+        const box = document.getElementById('liveRiderDetailBox');
+        if (!box) return;
+        if (!selectedLiveRiderName) {
+          box.classList.remove('open');
+          box.innerHTML = '';
+          return;
+        }
+        const r = (Array.isArray(allRiders) ? allRiders : []).find(function (x) {
+          return x && x.name === selectedLiveRiderName;
+        });
+        if (!r) {
+          box.classList.remove('open');
+          box.innerHTML = '';
+          return;
+        }
+
+        const pCls = r.problemLevel === 'URGENT' ? 'pill-urgent' : (r.problemLevel === 'WARN' || r.problemLevel === 'SOON' ? 'pill-warn' : (r.problemLevel === 'RESTING' ? 'pill-info' : 'pill-ok'));
+        const vrTag = r.isVroongLinked ? ' <span class="pill pill-ok">🟢 부릉연계</span>' : '';
+        const remSummary = r.totalRemMin > 0
+          ? ('전체 완료 예상 약 <strong>' + r.totalRemMin + '분</strong> (' + esc(r.totalFinishClock || '-') + ')')
+          : '현재 진행 중인 콜 없음';
+
+        const callsArr = Array.isArray(r.calls) ? r.calls : [];
+        let callsHtml = '';
+        if (!callsArr.length) {
+          callsHtml = '<div style="margin-top:8px;padding:8px 10px;border-radius:7px;background:#ffffff;border:1px dashed #94a3b8;font-size:12px;color:#475569;">' +
+            '보유 중인 배차·픽업 콜이 없습니다. · 현재 상태: <strong>' + esc(r.badgeText || '대기중') + '</strong>' +
+            (r.zoneName ? (' · 위치: <strong>' + esc(r.zoneName) + '</strong>') : '') +
+          '</div>';
+        } else {
+          callsHtml = callsArr.map(function (cl, idx) {
+            const isPkp = cl.status === '픽업';
+            const stBadge = isPkp
+              ? '<span class="pill pill-info">📦 픽업</span>'
+              : '<span class="pill pill-warn">🛵 배차</span>';
+            const isVroongCall = String(cl.store || '').indexOf('[부릉]') !== -1;
+            const vrCallTag = isVroongCall ? ' <span class="pill pill-ok" style="font-size:10px;">부릉</span>' : '';
+            return (
+              '<div class="live-call-card">' +
+                '<div style="min-width:0;flex:1;">' +
+                  '<div><strong>' + (idx + 1) + '번</strong> ' + stBadge + vrCallTag + ' <strong>' + esc(cl.store || '-') + '</strong></div>' +
+                  '<div style="font-size:11.5px;color:#334155;margin-top:2px;">📍 도착지: <strong>' + esc(cl.destShort || '도착지 확인') + '</strong></div>' +
+                '</div>' +
+                '<div style="text-align:right;flex-shrink:0;">' +
+                  '<div style="font-size:12px;font-weight:800;color:#1d4ed8;">약 ' + (cl.remMin || 0) + '분 남음</div>' +
+                  '<div style="font-size:11px;color:#64748b;">완료예정 ' + esc(cl.finishClock || '-') + '</div>' +
+                '</div>' +
+              '</div>'
+            );
+          }).join('');
+        }
+
+        const routeHtml = r.summaryLine
+          ? ('<div style="margin-top:7px;padding:6px 9px;border-radius:6px;background:#dbeafe;color:#1e3a8a;font-size:11.5px;font-weight:700;">🧭 ' + esc(r.summaryLine) + '</div>')
+          : '';
+
+        box.innerHTML =
+          '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">' +
+            '<div>' +
+              '<div style="font-size:14px;font-weight:900;color:#0f172a;">🏍️ ' + esc(r.name) + vrTag + ' <span class="pill ' + pCls + '">' + esc(r.badgeText || '-') + '</span></div>' +
+              '<div style="font-size:11.5px;color:#334155;margin-top:3px;">' +
+                '📍 현재 일대: <strong>' + esc(r.zoneName || '-') + '</strong> · ' +
+                '보유콜: <strong>픽업 ' + (r.pickupCount || 0) + ' / 배차 ' + (r.dispatchCount || 0) + '</strong> · ' + remSummary +
+              '</div>' +
+            '</div>' +
+            '<button id="btnCloseLiveRiderDetail" type="button" style="padding:3px 9px;font-size:11.5px;">✕ 닫기</button>' +
+          '</div>' +
+          routeHtml +
+          callsHtml;
+
+        box.classList.add('open');
+        const closeBtn = document.getElementById('btnCloseLiveRiderDetail');
+        if (closeBtn) {
+          closeBtn.addEventListener('click', function () {
+            selectedLiveRiderName = '';
+            renderLiveTab();
+          });
+        }
+      }
+
+      const DASH_SWAP_POLICY_KEY = 'sh_dash_swap_policy_v1';
+
+      function loadDashSwapPolicy() {
+        const def = { preset: 'STANDARD', minSavedMin: 2.0, maxMoneyLossWon: 200, maxTimeSlipMin: 0.5 };
+        try {
+          const raw = localStorage.getItem(DASH_SWAP_POLICY_KEY);
+          if (raw) {
+            const p = JSON.parse(raw);
+            return {
+              preset: p.preset || 'STANDARD',
+              minSavedMin: Math.max(0.5, Math.min(10, Number(p.minSavedMin !== undefined ? p.minSavedMin : 2.0))),
+              maxMoneyLossWon: Math.max(0, Math.min(2000, Math.round(Number(p.maxMoneyLossWon !== undefined ? p.maxMoneyLossWon : 200)))),
+              maxTimeSlipMin: Math.max(0, Math.min(3, Number(p.maxTimeSlipMin !== undefined ? p.maxTimeSlipMin : 0.5)))
+            };
+          }
+          if (drivePayload && drivePayload.swapPolicyCfg) {
+            const sp = drivePayload.swapPolicyCfg;
+            return {
+              preset: sp.preset || 'STANDARD',
+              minSavedMin: Math.max(0.5, Math.min(10, Number(sp.minSavedMin !== undefined ? sp.minSavedMin : 2.0))),
+              maxMoneyLossWon: Math.max(0, Math.min(2000, Math.round(Number(sp.maxMoneyLossWon !== undefined ? sp.maxMoneyLossWon : 200)))),
+              maxTimeSlipMin: Math.max(0, Math.min(3, Number(sp.maxTimeSlipMin !== undefined ? sp.maxTimeSlipMin : 0.5)))
+            };
+          }
+        } catch (e) {}
+        return def;
+      }
+
+      function saveDashSwapPolicy(nextObj) {
+        const prev = loadDashSwapPolicy();
+        const merged = {
+          preset: nextObj.preset || prev.preset || 'CUSTOM',
+          minSavedMin: Math.max(0.5, Math.min(10, Number(nextObj.minSavedMin !== undefined ? nextObj.minSavedMin : prev.minSavedMin))),
+          maxMoneyLossWon: Math.max(0, Math.min(2000, Math.round(Number(nextObj.maxMoneyLossWon !== undefined ? nextObj.maxMoneyLossWon : prev.maxMoneyLossWon)))),
+          maxTimeSlipMin: Math.max(0, Math.min(3, Number(nextObj.maxTimeSlipMin !== undefined ? nextObj.maxTimeSlipMin : prev.maxTimeSlipMin)))
+        };
+        try { localStorage.setItem(DASH_SWAP_POLICY_KEY, JSON.stringify(merged)); } catch (e) {}
+        syncSwapPolicyControlsUi(merged);
+        return merged;
+      }
+
+      function syncSwapPolicyControlsUi(polOverride) {
+        const pol = polOverride || loadDashSwapPolicy();
+        const lblS = document.getElementById('lblMinSavedMin');
+        const lblM = document.getElementById('lblMaxMoneyLoss');
+        const lblT = document.getElementById('lblMaxTimeSlip');
+        const inpS = document.getElementById('inpMinSavedMin');
+        const inpM = document.getElementById('inpMaxMoneyLoss');
+        const inpT = document.getElementById('inpMaxTimeSlip');
+        if (lblS) lblS.textContent = pol.minSavedMin.toFixed(1) + '분';
+        if (lblM) lblM.textContent = pol.maxMoneyLossWon === 0 ? '0원 (손실불가)' : ('±' + pol.maxMoneyLossWon.toLocaleString() + '원');
+        if (lblT) lblT.textContent = pol.maxTimeSlipMin.toFixed(1) + '분';
+        if (inpS && document.activeElement !== inpS) inpS.value = String(pol.minSavedMin);
+        if (inpM && document.activeElement !== inpM) inpM.value = String(pol.maxMoneyLossWon);
+        if (inpT && document.activeElement !== inpT) inpT.value = String(pol.maxTimeSlipMin);
+        document.querySelectorAll('.btn-swap-preset').forEach(function (b) {
+          const isAct = b.getAttribute('data-preset') === pol.preset;
+          b.classList.toggle('btn-primary', isAct);
+        });
+      }
+
+      function filterCandidatesWithPolicy(sc, pol, boundRider) {
+        const rawList = Array.isArray(sc.rawCandidates) ? sc.rawCandidates : [];
+        if (!rawList.length) {
+          return (Array.isArray(sc.swapProposals) ? sc.swapProposals : []).filter(function (sp) {
+            return !boundRider || String(sp.fromRider || '').indexOf(boundRider) !== -1 || String(sp.toRider || '').indexOf(boundRider) !== -1;
+          });
+        }
+        return rawList.filter(function (c) {
+          if (!c) return false;
+          if (boundRider && String(c.fromRider || '').indexOf(boundRider) === -1 && String(c.toRider || '').indexOf(boundRider) === -1) {
+            return false;
+          }
+          if (Number(c.savedMin || 0) < pol.minSavedMin) return false;
+          if (c.type === 'RESCUE') {
+            const passTimeR = Number(c.overrunDeltaA || 0) <= 0 && Number(c.overrunDeltaB || 0) <= pol.maxTimeSlipMin;
+            const passMoneyR = Number(c.netDeltaB || 0) >= 0 && Number(c.netDeltaA || 0) >= -pol.maxMoneyLossWon;
+            return passTimeR && passMoneyR;
+          }
+          const passTime = Number(c.overrunDeltaA || 0) <= pol.maxTimeSlipMin && Number(c.overrunDeltaB || 0) <= pol.maxTimeSlipMin;
+          const passMoney = Number(c.netDeltaA || 0) >= -pol.maxMoneyLossWon && Number(c.netDeltaB || 0) >= -pol.maxMoneyLossWon;
+          return passTime && passMoney;
+        }).map(function (c) {
+          const dA = Number(c.netDeltaA || 0);
+          const dB = Number(c.netDeltaB || 0);
+          const reasonTxt = c.type === 'RESCUE'
+            ? (c.fromRider + ' 지연 콜(' + c.giveStore + ')을 ' + c.toRider + '가 인계 (약 ' + c.savedMin + '분 단축)')
+            : ('합계 약 ' + c.savedMin + '분 단축 · 수익차 (' + (dA >= 0 ? '+' : '') + dA.toLocaleString() + '원 / ' + (dB >= 0 ? '+' : '') + dB.toLocaleString() + '원)');
+          return Object.assign({}, c, { reason: reasonTxt });
+        });
+      }
+
+      function renderSubCollabPanel(snap, allRiders) {
+        const cardEl = document.getElementById('subCollabCard');
+        const bodyEl = document.getElementById('subCollabBody');
+        const chkEl = document.getElementById('subSwapCheckBox');
+        if (!cardEl || !bodyEl) return;
+
+        const isSub = Boolean(currentSession && currentSession.role === 'SUB_MANAGER');
+        const boundRider = (currentSession && currentSession.riderName) ? String(currentSession.riderName).trim() : '';
+        cardEl.style.display = (isSub || boundRider) ? 'block' : 'none';
+        if (cardEl.style.display === 'none') return;
+
+        const pol = loadDashSwapPolicy();
+        syncSwapPolicyControlsUi(pol);
+
+        const swapEnabled = chkEl ? Boolean(chkEl.checked) : true;
+        const sc = (snap && snap.subCollab) || { catchableCalls: [], bundleMidwayOpportunities: [], swapProposals: [], rawCandidates: [] };
+        const catchList = Array.isArray(sc.catchableCalls) ? sc.catchableCalls : [];
+        const midList = (Array.isArray(sc.bundleMidwayOpportunities) ? sc.bundleMidwayOpportunities : []).filter(function (m) {
+          return !boundRider || String(m.rider || '').indexOf(boundRider) !== -1;
+        });
+        const swapList = swapEnabled ? filterCandidatesWithPolicy(sc, pol, boundRider) : [];
+
+        const parts = [];
+        parts.push(
+          '<div style="margin-bottom:6px;padding:6px 8px;border-radius:6px;background:#eff6ff;color:#1e3a8a;font-weight:800;">' +
+            '🎯 중심 라이더: <strong>' + esc(boundRider || (currentSession && currentSession.name) || '-') + '</strong> · ' +
+            '<span>🛡️ 현재 기준: 단축 <strong>' + pol.minSavedMin.toFixed(1) + '분↑</strong> · 금액오차 <strong>' + (pol.maxMoneyLossWon === 0 ? '0원' : ('±' + pol.maxMoneyLossWon.toLocaleString() + '원')) + '</strong> · 지연오차 <strong>' + pol.maxTimeSlipMin.toFixed(1) + '분</strong></span>' +
+          '</div>'
+        );
+
+        // 1) 놓치고 있는 지사 내 콜 & 불응/합배 코스 중간 픽업 기회
+        if (catchList.length || midList.length) {
+          parts.push('<div style="font-weight:800;color:#0f172a;margin-top:4px;">📌 지금 잡을 수 있는 지사 내 콜 &amp; 중간 픽업</div>');
+          midList.slice(0, 4).forEach(function (m) {
+            parts.push(
+              '<div style="padding:5px 7px;margin-top:4px;border-radius:6px;background:#ffffff;border:1px solid #bfdbfe;">' +
+                '<span class="pill pill-info">중간픽업</span> <strong>' + esc(m.store) + '</strong> → ' + esc(m.destShort || '-') +
+                ' <span style="color:#1d4ed8;font-weight:700;">(' + esc(m.sArea) + '→' + esc(m.dArea) + ' · 예상 ' + (m.etaMin || 0) + '분)</span>' +
+              '</div>'
+            );
+          });
+          catchList.slice(0, 5).forEach(function (c) {
+            const tag = c.isRefusalOrBundle ? '<span class="pill pill-warn">불응·임박</span>' : '<span class="pill pill-ok">미확보콜</span>';
+            parts.push(
+              '<div style="padding:5px 7px;margin-top:4px;border-radius:6px;background:#ffffff;border:1px solid #cbd5e1;">' +
+                tag + ' <strong>' + esc(c.store) + '</strong> → ' + esc(c.destShort || '-') +
+                ' <span style="color:#475569;">(' + esc(c.sArea) + '→' + esc(c.dArea) + ' · ' + Number(c.fare || 0).toLocaleString() + '원)</span>' +
+              '</div>'
+            );
+          });
+        } else {
+          parts.push('<div style="padding:6px 8px;border-radius:6px;background:#ffffff;border:1px solid #e2e8f0;color:#475569;">현재 놓치고 있는 지사 내 미확보 콜이 없습니다.</div>');
+        }
+
+        // 2) 체크 활성화 시 상호 콜 교환 & 후속 지연 콜 백업 제안
+        if (swapEnabled) {
+          parts.push('<div style="font-weight:800;color:#047857;margin-top:8px;">🔄 GPS·ETA·QTA 취합 상호 콜 교환 &amp; 지연 백업 (' + swapList.length + '건 충족)</div>');
+          if (!swapList.length) {
+            parts.push('<div style="padding:6px 8px;margin-top:4px;border-radius:6px;background:#ffffff;border:1px solid #e2e8f0;color:#64748b;">현재 설정된 허용 기준을 충족하는 교환·인계 건이 없습니다. [⚙️ 허용오차 조절]에서 기준을 조정해 보세요.</div>');
+          } else {
+            swapList.slice(0, 6).forEach(function (sp) {
+              const badge = sp.type === 'RESCUE' ? '<span class="pill pill-warn">후속백업</span>' : '<span class="pill pill-ok">상호교환</span>';
+              parts.push(
+                '<div style="padding:6px 8px;margin-top:4px;border-radius:6px;background:#ecfdf5;border:1px solid #6ee7b7;color:#064e3b;">' +
+                  badge + ' <strong>' + esc(sp.fromRider) + ' ↔ ' + esc(sp.toRider) + '</strong> · ' + esc(sp.reason || '') +
+                '</div>'
+              );
+            });
+          }
+        }
+
+        bodyEl.innerHTML = parts.join('');
+      }
+
       function renderLiveTab() {
         const snap = (drivePayload && drivePayload.liveSummary) || null;
         const clockEl = document.getElementById('liveSnapClock');
         const kpiEl = document.getElementById('liveKpiGrid');
         const ridersEl = document.getElementById('liveRidersList');
         const alertsEl = document.getElementById('liveAlertsList');
+        const zoneChipEl = document.getElementById('liveZoneFilterChip');
 
         if (!snap) {
           if (clockEl) clockEl.textContent = 'PC 스냅샷 대기 (드라이브 동기화 확인)';
@@ -2171,6 +2896,7 @@
           }
           if (ridersEl) ridersEl.innerHTML = '<div class="empty-box">사무실 PC 확장 프로그램이 구글 드라이브에 동기화하면 실시간 배차·기사·경보 현황이 여기에 표시됩니다.</div>';
           if (alertsEl) alertsEl.innerHTML = '<div class="empty-box">현재 표시할 관제 경보가 없습니다.</div>';
+          renderLiveRiderDetailCard([]);
           const mapBoxInit = document.getElementById('liveMapCanvas');
           if (mapBoxInit && !mapBoxInit.innerHTML.trim()) {
             mapBoxInit.innerHTML = '<div class="empty-box">관제 스냅샷 수신 시 실시간 권역 및 기사 위치가 표시됩니다.</div>';
@@ -2210,6 +2936,24 @@
           riderDl.innerHTML = Object.keys(riderSet).map(function (rn) { return '<option value="' + esc(rn) + '"></option>'; }).join('');
         }
 
+        if (zoneChipEl) {
+          if (selectedLiveZoneName) {
+            zoneChipEl.style.display = 'inline-block';
+            zoneChipEl.textContent = '📍 ' + selectedLiveZoneName + ' 필터 중 ✕';
+          } else {
+            zoneChipEl.style.display = 'none';
+          }
+        }
+
+        const boundRider = (currentSession && currentSession.role === 'SUB_MANAGER' && currentSession.riderName)
+          ? String(currentSession.riderName).trim()
+          : '';
+        if (boundRider && !selectedLiveRiderName) {
+          const hitBound = allRiders.find(function (xr) {
+            return xr && String(xr.name || '').indexOf(boundRider) !== -1;
+          });
+          if (hitBound) selectedLiveRiderName = hitBound.name;
+        }
         const riders = allRiders.filter(function (r) {
           if (!r) return false;
           const rMatch = !qLiveRider || String(r.name || '').toLowerCase().indexOf(qLiveRider) !== -1;
@@ -2217,8 +2961,23 @@
           const sMatch = !qLiveStore || callsArr.some(function (cl) {
             return (String((cl && cl.store) || '') + ' ' + String((cl && cl.destShort) || '')).toLowerCase().indexOf(qLiveStore) !== -1;
           });
-          return rMatch && sMatch;
+          const zMatch = !selectedLiveZoneName ||
+            String(r.zoneName || '').indexOf(selectedLiveZoneName.replace(/ 일대$/, '')) !== -1 ||
+            callsArr.some(function (cl) {
+              return (String((cl && cl.store) || '') + ' ' + String((cl && cl.destShort) || '')).indexOf(selectedLiveZoneName.replace(/ 일대$/, '')) !== -1;
+            });
+          return rMatch && sMatch && zMatch;
+        }).sort(function (a, b) {
+          if (boundRider) {
+            const aHit = String(a && a.name || '').indexOf(boundRider) !== -1 ? 1 : 0;
+            const bHit = String(b && b.name || '').indexOf(boundRider) !== -1 ? 1 : 0;
+            if (aHit !== bHit) return bHit - aHit;
+          }
+          return 0;
         });
+
+        renderLiveRiderDetailCard(allRiders);
+        renderSubCollabPanel(snap, allRiders);
 
         ridersEl.innerHTML = !riders.length
           ? '<div class="empty-box">조건에 맞는 활동 기사가 없습니다.</div>'
@@ -2226,11 +2985,26 @@
             riders.map(function (r) {
               const pCls = r.problemLevel === 'URGENT' ? 'pill-urgent' : (r.problemLevel === 'WARN' || r.problemLevel === 'SOON' ? 'pill-warn' : (r.problemLevel === 'RESTING' ? 'pill-info' : 'pill-ok'));
               const vrTag = r.isVroongLinked ? ' <span class="pill pill-ok" style="font-size:10px;">🟢부릉연계</span>' : '';
-              return '<tr><td><strong>' + esc(r.name) + '</strong>' + vrTag + '</td><td><span class="pill ' + pCls + '">' + esc(r.badgeText || '-') + '</span></td>' +
+              const isSel = selectedLiveRiderName === r.name;
+              return '<tr class="clickable-row' + (isSel ? ' is-selected-row' : '') + '" data-live-rider="' + esc(r.name) + '"><td><strong>' + esc(r.name) + '</strong>' + vrTag + '</td><td><span class="pill ' + pCls + '">' + esc(r.badgeText || '-') + '</span></td>' +
                 '<td>픽업' + (r.pickupCount || 0) + ' / 배차' + (r.dispatchCount || 0) + '</td>' +
                 '<td>' + (r.totalRemMin > 0 ? ('약 ' + r.totalRemMin + '분 (' + esc(r.totalFinishClock || '') + ')') : '-') + '</td>' +
                 '<td>' + esc(r.zoneName || '-') + '</td></tr>';
             }).join('') + '</tbody></table>';
+
+        ridersEl.querySelectorAll('tr[data-live-rider]').forEach(function (tr) {
+          tr.addEventListener('click', function () {
+            const nm = tr.getAttribute('data-live-rider') || '';
+            selectedLiveRiderName = (selectedLiveRiderName === nm) ? '' : nm;
+            renderLiveTab();
+            if (selectedLiveRiderName) {
+              const dBox = document.getElementById('liveRiderDetailBox');
+              if (dBox && dBox.scrollIntoView) {
+                dBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+              }
+            }
+          });
+        });
 
         const alerts = Array.isArray(snap.alerts) ? snap.alerts : [];
         alertsEl.innerHTML = !alerts.length
@@ -2242,6 +3016,7 @@
                 '<div style="font-size:11.5px;color:#475569;margin-top:2px;">' + esc(a.desc || '') + '</div></div>';
             }).join('');
 
+        syncDashKakaoRealMap(snap, riders, false);
         const mapBoxEl = document.getElementById('liveMapCanvas');
         const mapZoneBadgeEl = document.getElementById('liveMapZoneBadge');
         if (mapBoxEl) {
@@ -2249,38 +3024,73 @@
           const brLabel = (drivePayload && drivePayload.branchName) || loadCfg().branch || '우리 지사';
           const zKeys = Object.keys(zWait);
           if (mapZoneBadgeEl) {
-            mapZoneBadgeEl.textContent = brLabel + ' 지사 내 · 문제/대기 일대 ' + zKeys.length + '곳';
+            mapZoneBadgeEl.textContent = selectedLiveZoneName
+              ? ('📍 ' + selectedLiveZoneName + ' 선택됨 (재클릭 해제)')
+              : (brLabel + ' 지사 내 · 문제/대기 일대 ' + zKeys.length + '곳 (클릭 필터)');
           }
           const svgNodes = [];
           svgNodes.push('<svg viewBox="0 0 640 220" style="width:100%;height:190px;background:#ffffff;border-radius:6px;display:block;">');
           svgNodes.push('<rect x="8" y="8" width="624" height="204" rx="8" fill="#f8fafc" stroke="#cbd5e1" />');
-          svgNodes.push('<text x="24" y="30" fill="#1e3a8a" font-size="12" font-weight="bold">📍 ' + esc(brLabel) + ' 지사 세부 지역(일대) &amp; 수행 기사 현황</text>');
+          svgNodes.push('<text x="24" y="30" fill="#1e3a8a" font-size="12" font-weight="bold">📍 ' + esc(brLabel) + ' 지사 세부 지역(일대) &amp; 수행 기사 (클릭 시 상세·필터)</text>');
 
           const defaultZones = zKeys.length ? zKeys : ['하대동 일대', '상대동 일대', '초전동 일대', '호탄동 일대', '진주역 일대', '충무공·혁신 일대'];
           defaultZones.slice(0, 8).forEach(function (zn, idx) {
             const col = idx % 4;
             const row = Math.floor(idx / 4);
             const cx = 110 + col * 140;
-            const cy = 78 + row * 82;
+            const cy = 78 + row * 72;
             const wCnt = Number(zWait[zn] || 0);
-            svgNodes.push('<circle cx="' + cx + '" cy="' + cy + '" r="22" fill="' + (wCnt > 0 ? '#fef2f2' : '#eff6ff') + '" stroke="' + (wCnt > 0 ? '#dc2626' : '#2563eb') + '" stroke-width="2" />');
-            svgNodes.push('<text x="' + cx + '" y="' + (cy + 4) + '" fill="#0f172a" font-size="11" font-weight="bold" text-anchor="middle">' + esc(zn) + '</text>');
+            const isSelZ = selectedLiveZoneName === zn;
+            const fillC = isSelZ ? '#dbeafe' : (wCnt > 0 ? '#fef2f2' : '#eff6ff');
+            const strokeC = isSelZ ? '#1d4ed8' : (wCnt > 0 ? '#dc2626' : '#2563eb');
+            const strokeW = isSelZ ? '3' : '2';
+            svgNodes.push('<g class="live-map-click" data-map-zone="' + esc(zn) + '">');
+            svgNodes.push('<circle cx="' + cx + '" cy="' + cy + '" r="22" fill="' + fillC + '" stroke="' + strokeC + '" stroke-width="' + strokeW + '" />');
+            svgNodes.push('<text x="' + cx + '" y="' + (cy + 4) + '" fill="#0f172a" font-size="10.5" font-weight="bold" text-anchor="middle">' + esc(zn) + '</text>');
             if (wCnt > 0) {
               svgNodes.push('<circle cx="' + (cx + 18) + '" cy="' + (cy - 16) + '" r="10" fill="#dc2626" />');
               svgNodes.push('<text x="' + (cx + 18) + '" y="' + (cy - 12) + '" fill="#ffffff" font-size="10" font-weight="bold" text-anchor="middle">' + wCnt + '</text>');
             }
+            svgNodes.push('</g>');
           });
 
           riders.slice(0, 10).forEach(function (rd, rIdx) {
-            const rx = 52 + (rIdx % 5) * 118;
-            const ry = 192;
-            const label = String(rd.name || '').slice(0, 8) + (rd.totalRemMin > 0 ? (' (' + rd.totalRemMin + '분)') : '');
-            svgNodes.push('<rect x="' + (rx - 44) + '" y="' + (ry - 12) + '" width="88" height="18" rx="5" fill="#1e293b" />');
+            const colR = rIdx % 5;
+            const rowR = Math.floor(rIdx / 5);
+            const rx = 74 + colR * 122;
+            const ry = 180 + rowR * 22;
+            const isSelR = selectedLiveRiderName === rd.name;
+            const boxFill = isSelR ? '#1d4ed8' : (rd.problemLevel === 'URGENT' ? '#b91c1c' : '#1e293b');
+            const label = String(rd.name || '').slice(0, 7) + (rd.totalRemMin > 0 ? (' ' + rd.totalRemMin + '분') : '');
+            svgNodes.push('<g class="live-map-click" data-map-rider="' + esc(rd.name) + '">');
+            svgNodes.push('<rect x="' + (rx - 54) + '" y="' + (ry - 12) + '" width="108" height="18" rx="5" fill="' + boxFill + '" stroke="' + (isSelR ? '#facc15' : 'none') + '" stroke-width="' + (isSelR ? '2' : '0') + '" />');
             svgNodes.push('<text x="' + rx + '" y="' + ry + '" fill="#ffffff" font-size="9.5" font-weight="bold" text-anchor="middle">' + esc(label) + '</text>');
+            svgNodes.push('</g>');
           });
 
           svgNodes.push('</svg>');
           mapBoxEl.innerHTML = svgNodes.join('');
+
+          mapBoxEl.querySelectorAll('[data-map-zone]').forEach(function (gEl) {
+            gEl.addEventListener('click', function () {
+              const zn = gEl.getAttribute('data-map-zone') || '';
+              selectedLiveZoneName = (selectedLiveZoneName === zn) ? '' : zn;
+              renderLiveTab();
+            });
+          });
+          mapBoxEl.querySelectorAll('[data-map-rider]').forEach(function (gEl) {
+            gEl.addEventListener('click', function () {
+              const rn = gEl.getAttribute('data-map-rider') || '';
+              selectedLiveRiderName = (selectedLiveRiderName === rn) ? '' : rn;
+              renderLiveTab();
+              if (selectedLiveRiderName) {
+                const dBox = document.getElementById('liveRiderDetailBox');
+                if (dBox && dBox.scrollIntoView) {
+                  dBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+              }
+            });
+          });
         }
       }
 
@@ -2996,11 +3806,70 @@
           renderLiveTab();
         });
       }
+      const toggleTolBtn = document.getElementById('btnToggleSwapTolerance');
+      const tolBoxEl = document.getElementById('swapToleranceBox');
+      if (toggleTolBtn && tolBoxEl) {
+        toggleTolBtn.addEventListener('click', function () {
+          tolBoxEl.style.display = tolBoxEl.style.display === 'none' ? 'block' : 'none';
+          syncSwapPolicyControlsUi();
+        });
+      }
+      document.querySelectorAll('.btn-swap-preset').forEach(function (pBtn) {
+        pBtn.addEventListener('click', function () {
+          const p = pBtn.getAttribute('data-preset') || 'STANDARD';
+          if (p === 'STRICT') {
+            saveDashSwapPolicy({ preset: 'STRICT', minSavedMin: 3.0, maxMoneyLossWon: 0, maxTimeSlipMin: 0.0 });
+          } else if (p === 'FLEX') {
+            saveDashSwapPolicy({ preset: 'FLEX', minSavedMin: 1.0, maxMoneyLossWon: 1000, maxTimeSlipMin: 1.5 });
+          } else {
+            saveDashSwapPolicy({ preset: 'STANDARD', minSavedMin: 2.0, maxMoneyLossWon: 200, maxTimeSlipMin: 0.5 });
+          }
+          renderLiveTab();
+        });
+      });
+      const inpMinSavedEl = document.getElementById('inpMinSavedMin');
+      if (inpMinSavedEl) {
+        inpMinSavedEl.addEventListener('input', function () {
+          saveDashSwapPolicy({ preset: 'CUSTOM', minSavedMin: parseFloat(inpMinSavedEl.value) });
+          renderLiveTab();
+        });
+      }
+      const inpMaxMoneyEl = document.getElementById('inpMaxMoneyLoss');
+      if (inpMaxMoneyEl) {
+        inpMaxMoneyEl.addEventListener('input', function () {
+          saveDashSwapPolicy({ preset: 'CUSTOM', maxMoneyLossWon: parseInt(inpMaxMoneyEl.value, 10) });
+          renderLiveTab();
+        });
+      }
+      const inpMaxTimeEl = document.getElementById('inpMaxTimeSlip');
+      if (inpMaxTimeEl) {
+        inpMaxTimeEl.addEventListener('input', function () {
+          saveDashSwapPolicy({ preset: 'CUSTOM', maxTimeSlipMin: parseFloat(inpMaxTimeEl.value) });
+          renderLiveTab();
+        });
+      }
+
+      const subSwapChkEl = document.getElementById('subSwapCheckBox');
+      if (subSwapChkEl) {
+        subSwapChkEl.addEventListener('change', function () {
+          renderLiveTab();
+        });
+      }
+
       const clearLiveBtn = document.getElementById('btnClearLiveFilters');
       if (clearLiveBtn) {
         clearLiveBtn.addEventListener('click', function () {
           if (lStoreFilterInp) lStoreFilterInp.value = '';
           if (lRiderFilterInp) lRiderFilterInp.value = '';
+          selectedLiveRiderName = '';
+          selectedLiveZoneName = '';
+          renderLiveTab();
+        });
+      }
+      const liveZoneChipBtn = document.getElementById('liveZoneFilterChip');
+      if (liveZoneChipBtn) {
+        liveZoneChipBtn.addEventListener('click', function () {
+          selectedLiveZoneName = '';
           renderLiveTab();
         });
       }
@@ -3072,7 +3941,233 @@
             btn.disabled = true;
             await pushMergedUsersToDrive(list);
             renderUsersManageTab();
+        updateFloatingBadgeState();
           });
+        });
+      }
+
+      // [v4.49.21] Firebase Realtime DB 실시간 구독 (SSE + 5초 폴백)
+      let __fbEventSource = null;
+      let __fbPollTimer = null;
+      let __fbActiveUrl = '';
+
+      function unsealEpDash(sealed) {
+        const s = String(sealed || '').trim();
+        if (!s) return '';
+        if (s.indexOf('EP1:') !== 0) return s;
+        try {
+          const bin = atob(s.slice(4));
+          const raw = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i += 1) raw[i] = bin.charCodeAt(i);
+          const k = new TextEncoder().encode('SH_EP_VAULT_426');
+          const out = new Uint8Array(raw.length);
+          for (let i = 0; i < raw.length; i += 1) out[i] = raw[i] ^ ((k[i % k.length] + i * 13) & 0xFF);
+          return new TextDecoder().decode(out);
+        } catch (e) { return ''; }
+      }
+
+      function applyLiveSnapFromFirebase(snapData) {
+        if (!snapData || typeof snapData !== 'object' || !snapData.counts) return;
+        drivePayload.liveSummary = snapData;
+        saveCachedDrivePayload(drivePayload);
+        const clockEl = document.getElementById('liveSnapClock');
+        renderLiveTab();
+        if (clockEl) {
+          clockEl.textContent = '🟢 실시간 연동 · ' + new Date(snapData.updatedAt || Date.now()).toLocaleTimeString();
+          clockEl.className = 'pill pill-ok';
+        }
+      }
+
+      function stopFirebaseLiveStream() {
+        if (__fbEventSource) {
+          try { __fbEventSource.close(); } catch (e) {}
+          __fbEventSource = null;
+        }
+        if (__fbPollTimer) {
+          clearInterval(__fbPollTimer);
+          __fbPollTimer = null;
+        }
+        __fbActiveUrl = '';
+      }
+
+      function startFirebaseLiveStreamIfConfigured() {
+        const fbSealed = (drivePayload && drivePayload.firebaseCfg && drivePayload.firebaseCfg.dbUrl) || '';
+        const fbBase = unsealEpDash(fbSealed).replace(/\/+$/, '');
+        const br = (drivePayload && drivePayload.branchName) || loadCfg().branch || '동진주';
+        const safeBr = String(br).replace(/[.#$\[\]\/]+/g, '_').trim() || '동진주';
+        if (!fbBase) {
+          stopFirebaseLiveStream();
+          return;
+        }
+        const targetJsonUrl = fbBase + '/live/' + encodeURIComponent(safeBr) + '.json';
+        if (__fbActiveUrl === targetJsonUrl && (__fbEventSource || __fbPollTimer)) return;
+        stopFirebaseLiveStream();
+        __fbActiveUrl = targetJsonUrl;
+
+        // 1) SSE 실시간 푸시 구독 시도
+        if (typeof EventSource !== 'undefined') {
+          try {
+            const es = new EventSource(targetJsonUrl);
+            es.addEventListener('put', function (ev) {
+              try {
+                const parsed = JSON.parse(ev.data || '{}');
+                if (parsed && parsed.data) applyLiveSnapFromFirebase(parsed.data);
+              } catch (e) {}
+            });
+            es.onerror = function () {
+              // SSE 차단 환경에서는 5초 REST 폴링으로 자동 전환
+              try { es.close(); } catch (e) {}
+              __fbEventSource = null;
+              if (!__fbPollTimer) {
+                __fbPollTimer = setInterval(function () {
+                  fetch(targetJsonUrl, { cache: 'no-store' })
+                    .then(function (r) { return r.ok ? r.json() : null; })
+                    .then(function (d) { if (d) applyLiveSnapFromFirebase(d); })
+                    .catch(function () {});
+                }, 5000);
+              }
+            };
+            __fbEventSource = es;
+            return;
+          } catch (e) {}
+        }
+
+        // 2) 폴백: 5초 REST 폴링
+        __fbPollTimer = setInterval(function () {
+          fetch(targetJsonUrl, { cache: 'no-store' })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (d) { if (d) applyLiveSnapFromFirebase(d); })
+            .catch(function () {});
+        }, 5000);
+      }
+
+      window.__shGetDashAuthBridge = function () {
+        const cfg = loadCfg();
+        return {
+          webhookUrl: cfg.webhookUrl || '',
+          branch: (drivePayload && drivePayload.branchName) || cfg.branch || '동진주',
+          token: (currentSession && currentSession.sessionToken) || '',
+          role: (currentSession && currentSession.role) || 'USER'
+        };
+      };
+      // [v4.49.25] 관제 창 배지화(최소화) + 알람 개수 + 상태별 파랑↔붉은색 동적 색상 변화
+      let isDashboardBadgeMode = false;
+      let badgeDragged = false;
+
+      function computeHealthSeverityColor(urgentCnt, warnCnt, totalAlertCnt) {
+        // 0 = 가장 좋음(선명한 파랑 #1d4ed8), 1.0 = 심각/위급(선명한 붉은색 #dc2626)
+        const rawScore = urgentCnt * 0.45 + warnCnt * 0.22 + Math.max(0, totalAlertCnt - urgentCnt - warnCnt) * 0.1;
+        const sev = Math.max(0, Math.min(1, rawScore));
+        // Interpolate RGB from Blue (29, 78, 216) -> Crimson Red (220, 38, 38)
+        const r = Math.round(29 + (220 - 29) * sev);
+        const g = Math.round(78 + (38 - 78) * sev);
+        const b = Math.round(216 + (38 - 216) * sev);
+        return {
+          sev: sev,
+          bg: 'rgb(' + r + ', ' + g + ', ' + b + ')'
+        };
+      }
+
+      function updateFloatingBadgeState() {
+        const badgeEl = document.getElementById('shFloatingBadge');
+        const lblEl = document.getElementById('shBadgeLabel');
+        const cntEl = document.getElementById('shBadgeCount');
+        if (!badgeEl || !lblEl || !cntEl) return;
+
+        const snap = (drivePayload && drivePayload.liveSummary) || null;
+        const alerts = (snap && Array.isArray(snap.alerts)) ? snap.alerts : [];
+        const totalAlerts = alerts.length;
+        const urgentCnt = alerts.filter(function (a) {
+          return a && (a.level === 'URGENT' || a.level === 'CRITICAL_ZERO');
+        }).length;
+        const warnCnt = alerts.filter(function (a) {
+          return a && a.level === 'WARN';
+        }).length;
+        const probRiders = Number((snap && snap.riderSummary && snap.riderSummary.problem) || 0);
+
+        const effectiveUrgent = urgentCnt + (probRiders > 0 ? Math.min(2, probRiders) : 0);
+        const colorInfo = computeHealthSeverityColor(effectiveUrgent, warnCnt, totalAlerts);
+
+        badgeEl.style.backgroundColor = colorInfo.bg;
+        cntEl.textContent = totalAlerts + '건';
+
+        if (urgentCnt > 0 || probRiders > 0) {
+          lblEl.textContent = '🚨 긴급·주의';
+        } else if (totalAlerts > 0) {
+          lblEl.textContent = '⚠️ 경보';
+        } else {
+          lblEl.textContent = '🔵 양호';
+        }
+      }
+
+      function setDashboardBadgeMode(enableBadge) {
+        isDashboardBadgeMode = Boolean(enableBadge);
+        const badgeEl = document.getElementById('shFloatingBadge');
+        const chatDockEl = document.getElementById('geminiChatDock');
+        if (isDashboardBadgeMode) {
+          appWrap.classList.remove('open');
+          appWrap.style.display = 'none';
+          if (chatDockEl) chatDockEl.style.display = 'none';
+          if (badgeEl) badgeEl.classList.add('open');
+          updateFloatingBadgeState();
+        } else {
+          if (badgeEl) badgeEl.classList.remove('open');
+          if (currentSession && currentSession.id) {
+            appWrap.style.display = '';
+            appWrap.classList.add('open');
+            applySubManagerPermissionsUi();
+          }
+        }
+      }
+
+      const btnMinBadge = document.getElementById('btnMinimizeToBadge');
+      if (btnMinBadge) {
+        btnMinBadge.addEventListener('click', function () {
+          setDashboardBadgeMode(true);
+        });
+      }
+
+      const floatingBadgeEl = document.getElementById('shFloatingBadge');
+      if (floatingBadgeEl) {
+        let dragStartX = 0, dragStartY = 0, origRight = 16, origBottom = 18, pointerDown = false;
+
+        floatingBadgeEl.addEventListener('pointerdown', function (ev) {
+          pointerDown = true;
+          badgeDragged = false;
+          dragStartX = ev.clientX;
+          dragStartY = ev.clientY;
+          origRight = parseInt(floatingBadgeEl.style.right || '16', 10) || 16;
+          origBottom = parseInt(floatingBadgeEl.style.bottom || '18', 10) || 18;
+          try { floatingBadgeEl.setPointerCapture(ev.pointerId); } catch (e) {}
+        });
+
+        floatingBadgeEl.addEventListener('pointermove', function (ev) {
+          if (!pointerDown) return;
+          const dx = ev.clientX - dragStartX;
+          const dy = ev.clientY - dragStartY;
+          if (Math.abs(dx) > 6 || Math.abs(dy) > 6) {
+            badgeDragged = true;
+            const nextRight = Math.max(8, Math.min(window.innerWidth - 130, origRight - dx));
+            const nextBottom = Math.max(8, Math.min(window.innerHeight - 60, origBottom - dy));
+            floatingBadgeEl.style.right = nextRight + 'px';
+            floatingBadgeEl.style.bottom = nextBottom + 'px';
+          }
+        });
+
+        floatingBadgeEl.addEventListener('pointerup', function (ev) {
+          if (!pointerDown) return;
+          pointerDown = false;
+          try { floatingBadgeEl.releasePointerCapture(ev.pointerId); } catch (e) {}
+          if (!badgeDragged) {
+            setDashboardBadgeMode(false);
+          }
+        });
+
+        floatingBadgeEl.addEventListener('keydown', function (ev) {
+          if (ev.key === 'Enter' || ev.key === ' ') {
+            ev.preventDefault();
+            setDashboardBadgeMode(false);
+          }
         });
       }
 
@@ -3081,6 +4176,16 @@
         renderLiveTab();
         renderLearnTab();
         renderUsersManageTab();
+        startFirebaseLiveStreamIfConfigured();
+        if (typeof window.__shSyncAdminGeminiKeyRow === 'function') window.__shSyncAdminGeminiKeyRow();
+      }
+
+
+      // [v4.49.23] PWA Service Worker 등록 (크롬 상단/하단 버튼 없는 전체화면 앱 실행 지원)
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+        });
       }
 
       // 자동 로그인 체크
@@ -3123,16 +4228,15 @@
       <button id="btnSendAiChat" type="button" class="btn-primary">전송</button>
     </div>
 
-    <div class="ai-key-row">
-      <span>🔑 Gemini API Key:</span>
-      <input id="geminiApiKeyInp" type="password" placeholder="AIza... (브라우저 로컬 저장)" style="max-width:260px;padding:4px 8px;font-size:11.5px;" />
-      <button id="btnSaveGeminiKey" type="button" style="padding:4px 8px;font-size:11px;">키 저장</button>
+    <div id="adminGeminiKeyRow" class="ai-key-row" style="display:none;">
+      <span>🔒 서버 공용 Gemini 키 등록(관리자 전용 · 1회):</span>
+      <input id="geminiApiKeyInp" type="password" placeholder="AIza... (서버 비공개 금고 저장)" style="max-width:230px;padding:4px 8px;font-size:11.5px;" />
+      <button id="btnSaveGeminiKey" type="button" style="padding:4px 8px;font-size:11px;">서버에 안전저장</button>
     </div>
   </div>
 
   <script>
     (function () {
-      const GEMINI_KEY_STORAGE = 'sh_web_gemini_api_key_v1';
       const logEl = document.getElementById('aiChatLog');
       const inpEl = document.getElementById('aiChatInput');
       const sendBtn = document.getElementById('btnSendAiChat');
@@ -3141,18 +4245,38 @@
       const clearBtn = document.getElementById('btnClearAiChat');
       const keyInp = document.getElementById('geminiApiKeyInp');
       const saveKeyBtn = document.getElementById('btnSaveGeminiKey');
+      const adminKeyRow = document.getElementById('adminGeminiKeyRow');
 
-      try {
-        const savedK = localStorage.getItem(GEMINI_KEY_STORAGE) || '';
-        if (savedK && keyInp) keyInp.value = savedK;
-      } catch (e) {}
+      window.__shSyncAdminGeminiKeyRow = function () {
+        if (!adminKeyRow) return;
+        const br = (typeof window.__shGetDashAuthBridge === 'function') ? window.__shGetDashAuthBridge() : null;
+        adminKeyRow.style.display = (br && br.role === 'ADMIN') ? 'flex' : 'none';
+      };
 
       if (saveKeyBtn && keyInp) {
-        saveKeyBtn.addEventListener('click', function () {
+        saveKeyBtn.addEventListener('click', async function () {
+          const val = String(keyInp.value || '').trim();
+          const br = (typeof window.__shGetDashAuthBridge === 'function') ? window.__shGetDashAuthBridge() : null;
+          if (!val || !br || !br.webhookUrl) {
+            appendBotMsg('API 키와 서버 연결 정보를 확인해 주세요.');
+            return;
+          }
           try {
-            localStorage.setItem(GEMINI_KEY_STORAGE, String(keyInp.value || '').trim());
-            appendBotMsg('🔑 Gemini API 키가 저장되었습니다.');
-          } catch (e) {}
+            const resp = await fetch(br.webhookUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action: 'set_gemini_key', branch: br.branch, token: br.token, apiKey: val })
+            });
+            const j = await resp.json();
+            if (j && j.ok) {
+              keyInp.value = '';
+              appendBotMsg('✅ 서버 비공개 금고에 Gemini API 키가 저장되었습니다. 이제 모든 폰/PC에서 키 입력 없이 바로 질문할 수 있습니다.');
+            } else {
+              appendBotMsg('키 등록 실패: ' + ((j && j.error) || '권한 확인 필요'));
+            }
+          } catch (e) {
+            appendBotMsg('서버 연결 오류로 키를 등록하지 못했습니다.');
+          }
         });
       }
 
@@ -3203,51 +4327,37 @@
         appendUserMsg(q);
         if (inpEl) inpEl.value = '';
 
-        let apiKey = '';
-        try {
-          apiKey = (keyInp && keyInp.value.trim()) || localStorage.getItem(GEMINI_KEY_STORAGE) || '';
-        } catch (e) {}
-
-        if (!apiKey) {
-          appendBotMsg('Gemini API 키가 아직 입력되지 않았습니다. 아래 [🔑 Gemini API Key] 칸에 키를 입력하고 [키 저장]을 누른 뒤 다시 질문해 주세요.\n\n[현재 요약]\n' + buildContextSummary());
+        const br = (typeof window.__shGetDashAuthBridge === 'function') ? window.__shGetDashAuthBridge() : null;
+        if (!br || !br.webhookUrl || !br.token) {
+          appendBotMsg('로그인 세션이 확인되지 않았습니다. 상단 [🔄 최신 동기화] 또는 다시 로그인 후 이용해 주세요.');
           return;
         }
 
-        appendBotMsg('답변을 생성 중입니다...');
+        appendBotMsg('서버 보안 중계로 답변을 생성 중입니다...');
         const pendingEl = logEl && logEl.lastElementChild;
 
-        const promptText =
-          '당신은 배달 관제 실무 비서입니다. 인사말, 서론, 부연설명, 마무리 멘트 등 쓸데없는 말은 모두 제거하세요.\n' +
-          '반드시 우리 지사 범위만 다루고, 넓은 권역 대신 세부 동·랜드마크(예: 호탄동 일대, 진주역 일대) 기준으로 문제가 발생한 일대와 조치만 2~4줄로 짧게 답하세요.\n' +
-          '현재 관제 요약: ' + buildContextSummary() + '\n' +
-          '질문: ' + q;
-
         try {
-          const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(apiKey);
-          const resp = await fetch(endpoint, {
+          const resp = await fetch(br.webhookUrl, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({
-              contents: [{ parts: [{ text: promptText }] }]
+              action: 'gemini_chat',
+              branch: br.branch,
+              token: br.token,
+              question: q,
+              context: buildContextSummary()
             })
           });
           const data = await resp.json();
-          const answer = (
-            data &&
-            data.candidates &&
-            data.candidates[0] &&
-            data.candidates[0].content &&
-            data.candidates[0].content.parts &&
-            data.candidates[0].content.parts[0] &&
-            data.candidates[0].content.parts[0].text
-          ) ? String(data.candidates[0].content.parts[0].text).trim() : '';
-
           if (pendingEl) pendingEl.remove();
-          if (answer) {
-            appendBotMsg(answer);
-            speakBotAnswer(answer);
+
+          if (data && data.ok && data.answer) {
+            appendBotMsg(data.answer);
+            speakBotAnswer(data.answer);
+          } else if (data && data.error === 'GEMINI_KEY_NOT_CONFIGURED_ON_SERVER') {
+            appendBotMsg('관리자가 Apps Script 서버에 Gemini API 키를 아직 1회 등록하지 않았습니다. 관리자 계정 로그인 후 하단 [서버에 안전저장]으로 1회만 등록해 주세요.');
           } else {
-            appendBotMsg('응답 본문을 읽지 못했습니다: ' + JSON.stringify(data.error || data).slice(0, 200));
+            appendBotMsg('응답 오류: ' + ((data && data.error) || '서버 재배포 여부를 확인해 주세요.'));
           }
         } catch (err) {
           if (pendingEl) pendingEl.remove();
@@ -3370,6 +4480,13 @@
       }
     })();
   </script>
+
+  <!-- 최소화 상태 플로팅 관제 배지 (상황 양호=파랑 ~ 위급/경보 증가=붉은색 동적 변화) -->
+  <div id="shFloatingBadge" class="sh-floating-badge" role="button" tabindex="0" title="눌러서 관제 창 열기 (드래그 이동 가능)">
+    <span id="shBadgeLabel">관제 대기</span>
+    <span id="shBadgeCount" class="sh-badge-count">0건</span>
+  </div>
+
 </body>
 
 </html>
