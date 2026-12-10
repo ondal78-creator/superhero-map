@@ -2548,7 +2548,7 @@
           const u = new URL(baseUrl);
           u.searchParams.set('appkey', jsKey);
           u.searchParams.set('region', regionName);
-          u.searchParams.set('v', '4.49.27');
+          u.searchParams.set('v', '4.49.28');
           fullSrc = u.toString();
         } catch (e) { return; }
 
@@ -2668,17 +2668,19 @@
               ? '<span class="pill pill-info">📦 픽업</span>'
               : '<span class="pill pill-warn">🛵 배차</span>';
             const isVroongCall = String(cl.store || '').indexOf('[부릉]') !== -1;
+            const isBoreumCall = /보름/.test(String(cl.store || ''));
             const vrCallTag = isVroongCall ? ' <span class="pill pill-ok" style="font-size:10px;">부릉</span>' : '';
+            const etaRightHtml = isBoreumCall
+              ? ('<div style="font-size:11.5px;font-weight:800;color:#64748b;">QTA·ETA 미적용</div>')
+              : ('<div style="font-size:12px;font-weight:800;color:#1d4ed8;">약 ' + (cl.remMin || 0) + '분 남음</div>' +
+                 '<div style="font-size:11px;color:#64748b;">완료예정 ' + esc(cl.finishClock || '-') + '</div>');
             return (
               '<div class="live-call-card">' +
                 '<div style="min-width:0;flex:1;">' +
                   '<div><strong>' + (idx + 1) + '번</strong> ' + stBadge + vrCallTag + ' <strong>' + esc(cl.store || '-') + '</strong></div>' +
                   '<div style="font-size:11.5px;color:#334155;margin-top:2px;">📍 도착지: <strong>' + esc(cl.destShort || '도착지 확인') + '</strong></div>' +
                 '</div>' +
-                '<div style="text-align:right;flex-shrink:0;">' +
-                  '<div style="font-size:12px;font-weight:800;color:#1d4ed8;">약 ' + (cl.remMin || 0) + '분 남음</div>' +
-                  '<div style="font-size:11px;color:#64748b;">완료예정 ' + esc(cl.finishClock || '-') + '</div>' +
-                '</div>' +
+                '<div style="text-align:right;flex-shrink:0;">' + etaRightHtml + '</div>' +
               '</div>'
             );
           }).join('');
@@ -2841,7 +2843,7 @@
             parts.push(
               '<div style="padding:5px 7px;margin-top:4px;border-radius:6px;background:#ffffff;border:1px solid #bfdbfe;">' +
                 '<span class="pill pill-info">중간픽업</span> <strong>' + esc(m.store) + '</strong> → ' + esc(m.destShort || '-') +
-                ' <span style="color:#1d4ed8;font-weight:700;">(' + esc(m.sArea) + '→' + esc(m.dArea) + ' · 예상 ' + (m.etaMin || 0) + '분)</span>' +
+                ' <span style="color:#1d4ed8;font-weight:700;">(' + esc(m.sArea) + '→' + esc(m.dArea) + (/보름/.test(String(m.store || '')) ? ' · QTA/ETA 미적용' : (' · 예상 ' + (m.etaMin || 0) + '분')) + ')</span>' +
               '</div>'
             );
           });
