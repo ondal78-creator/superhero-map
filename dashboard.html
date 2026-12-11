@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
   <title>슈퍼히어로 관제 프로 · 모바일/웹 통합 대시보드</title>
   <style>
     * { box-sizing: border-box; }
@@ -59,6 +59,315 @@
       outline: none;
       border-color: var(--primary);
       box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+    }
+
+    
+    html, body {
+      max-width: 100vw;
+      overflow-x: hidden;
+      -webkit-text-size-adjust: 100%;
+    }
+    .app-wrap, .card, .chart-card, .top-header, .nav-bar, .kpi-grid, .charts-grid, .live-detail-box, .ai-chat-dock {
+      max-width: 100%;
+    }
+    @media (max-width: 640px) {
+      html, body { font-size: 14px; }
+      .app-wrap { padding: 8px 8px 34px; }
+      .top-header { padding: 10px 10px; gap: 6px; }
+      .brand-title { font-size: 15.5px; }
+      .hdr-actions { width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
+      .hdr-actions button { width: 100%; padding: 8px 6px; font-size: 12.5px; text-align: center; }
+      .nav-bar { gap: 4px; }
+      .nav-btn { font-size: 12.5px; padding: 10px 4px; }
+      .card { padding: 10px 10px; }
+      .card-title { font-size: 14.5px; }
+      .kpi-grid { grid-template-columns: 1fr 1fr; gap: 6px; }
+      .kpi-val { font-size: 16px; }
+      .charts-grid { grid-template-columns: 1fr; gap: 8px; }
+      #liveKakaoMapWrap { height: 290px !important; }
+      #liveFilterStoreInp, #liveFilterRiderInp { width: 105px !important; font-size: 13px !important; }
+      #swapToleranceBox > div:last-child { grid-template-columns: 1fr !important; }
+      #subManagerModal .sub-modal-box > div:nth-child(3) > div:nth-child(2) { grid-template-columns: 1fr 1fr !important; }
+      .table-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+      table { font-size: 12.5px; }
+      th, td { padding: 7px 8px; }
+      .ai-chat-controls { flex-wrap: wrap; }
+      .ai-chat-controls input { width: 100%; min-width: 0; font-size: 14px; }
+      .sh-floating-badge { right: 12px; bottom: 14px; padding: 11px 16px; font-size: 13.5px; }
+    }
+
+    
+    /* [v4.49.32] 모바일 전용: 한 화면에 한 기능 꽉 채우기 (지도 풀스크린 + 하단 단일기능 전환 바) */
+    .mobile-only-btn { display: none; }
+    .mobile-bottom-bar { display: none; }
+    .mobile-hdr-drawer { display: none; }
+
+    @media (max-width: 768px) {
+      body.mobile-app-active {
+        background: #0f172a;
+        padding-bottom: 60px;
+      }
+      body.mobile-app-active .app-wrap.open {
+        padding: 0 !important;
+        max-width: 100vw !important;
+        min-height: calc(100dvh - 58px);
+        background: var(--bg);
+      }
+      body.mobile-app-active .top-header {
+        position: sticky;
+        top: 0;
+        z-index: 9000;
+        margin: 0 !important;
+        border-radius: 0 !important;
+        border-left: none;
+        border-right: none;
+        border-top: none;
+        padding: 7px 10px !important;
+        flex-wrap: nowrap !important;
+        background: #0f172a;
+        color: #ffffff;
+        border-bottom: 1px solid #1e293b;
+      }
+      body.mobile-app-active .top-header .brand-title {
+        font-size: 13.5px !important;
+        color: #ffffff;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      body.mobile-app-active .top-header .brand-title > span:first-child {
+        display: none;
+      }
+      body.mobile-app-active .top-header .sync-meta {
+        display: none;
+      }
+      body.mobile-app-active .hdr-actions {
+        display: flex !important;
+        width: auto !important;
+        flex-wrap: nowrap !important;
+        gap: 5px !important;
+      }
+      body.mobile-app-active .hdr-actions button {
+        width: auto !important;
+        padding: 5px 8px !important;
+        font-size: 11.5px !important;
+        white-space: nowrap;
+      }
+      /* 모바일 상단에는 핵심 버튼(배지화·동기화·메뉴)만 남기고 나머지는 드로어로 */
+      body.mobile-app-active #btnSubManagerModal,
+      body.mobile-app-active #btnCopyMagicLink,
+      body.mobile-app-active #btnLogout {
+        display: none !important;
+      }
+      .mobile-only-btn {
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        background: #1e293b;
+        border-color: #334155;
+        color: #f8fafc;
+      }
+      .mobile-hdr-drawer.open {
+        display: flex !important;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 8px 10px;
+        background: #1e293b;
+        border-bottom: 1px solid #334155;
+        position: sticky;
+        top: 44px;
+        z-index: 8999;
+      }
+      .mobile-hdr-drawer button {
+        flex: 1 1 auto;
+        padding: 7px 8px;
+        font-size: 12px;
+      }
+      /* 데스크탑 상단 탭바 숨김 -> 하단 고정 앱 탭바 사용 */
+      body.mobile-app-active .nav-bar {
+        display: none !important;
+      }
+      .mobile-bottom-bar.open {
+        display: flex !important;
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 58px;
+        background: #0f172a;
+        border-top: 1px solid #334155;
+        z-index: 9500;
+        padding: 4px 4px env(safe-area-inset-bottom, 4px);
+        gap: 2px;
+        align-items: stretch;
+      }
+      .m-tab-btn {
+        flex: 1 1 0;
+        min-width: 0;
+        border: none;
+        border-radius: 8px;
+        background: transparent;
+        color: #94a3b8;
+        font-size: 11px;
+        font-weight: 800;
+        padding: 4px 2px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        position: relative;
+      }
+      .m-tab-btn .m-ico { font-size: 16px; line-height: 1; }
+      .m-tab-btn.active {
+        background: #1d4ed8;
+        color: #ffffff;
+      }
+      .m-tab-badge {
+        position: absolute;
+        top: 2px;
+        right: 6px;
+        background: #dc2626;
+        color: #ffffff;
+        font-size: 9.5px;
+        font-weight: 900;
+        padding: 1px 5px;
+        border-radius: 999px;
+        display: none;
+      }
+      .m-tab-badge.has-cnt { display: inline-block; }
+
+      /* 단일 기능 풀스크린 제어 (body[data-mview="..."]) */
+      body.mobile-app-active .tab-pane,
+      body.mobile-app-active #adminUserManageCard,
+      body.mobile-app-active #geminiChatDock {
+        display: none !important;
+      }
+      body.mobile-app-active .card {
+        border-radius: 0 !important;
+        border-left: none;
+        border-right: none;
+        margin-bottom: 0 !important;
+        min-height: calc(100dvh - 104px);
+        box-shadow: none;
+      }
+
+      /* 1) 지도 풀스크린 모드 */
+      body.mobile-app-active[data-mview="map"] #pane-live { display: block !important; }
+      body.mobile-app-active[data-mview="map"] #pane-live > .card {
+        padding: 0 !important;
+        border: none !important;
+        background: #0f172a;
+        min-height: calc(100dvh - 102px);
+      }
+      body.mobile-app-active[data-mview="map"] #pane-live .card-hdr,
+      body.mobile-app-active[data-mview="map"] #liveKpiGrid,
+      body.mobile-app-active[data-mview="map"] #liveAlertsCard,
+      body.mobile-app-active[data-mview="map"] #subCollabCard,
+      body.mobile-app-active[data-mview="map"] #liveRidersCard {
+        display: none !important;
+      }
+      body.mobile-app-active[data-mview="map"] #liveMapCard {
+        display: flex !important;
+        flex-direction: column;
+        margin: 0 !important;
+        padding: 6px 6px 4px !important;
+        border: none !important;
+        border-radius: 0 !important;
+        height: calc(100dvh - 102px) !important;
+        background: #ffffff;
+      }
+      body.mobile-app-active[data-mview="map"] #liveMapCard .chart-hdr {
+        margin-bottom: 5px !important;
+        flex-shrink: 0;
+      }
+      body.mobile-app-active[data-mview="map"] #liveKakaoMapWrap {
+        flex: 1 1 auto !important;
+        height: auto !important;
+        min-height: calc(100dvh - 154px) !important;
+        border-radius: 8px;
+      }
+      body.mobile-app-active[data-mview="map"] #liveMapCanvas {
+        flex: 1 1 auto !important;
+        overflow: auto;
+      }
+      /* 지도 위에서 기사 핀 클릭 시 하단 시트 형태로 깔끔하게 표시 */
+      body.mobile-app-active[data-mview="map"] #liveRiderDetailBox.open {
+        display: block !important;
+        position: fixed;
+        left: 8px;
+        right: 8px;
+        bottom: 66px;
+        z-index: 9400;
+        max-height: 48dvh;
+        overflow-y: auto;
+        margin: 0 !important;
+        box-shadow: 0 -6px 24px rgba(15, 23, 42, 0.35);
+      }
+
+      /* 2) 경보 + 현황 풀스크린 모드 */
+      body.mobile-app-active[data-mview="alerts"] #pane-live { display: block !important; }
+      body.mobile-app-active[data-mview="alerts"] #pane-live .card-hdr,
+      body.mobile-app-active[data-mview="alerts"] #liveMapCard,
+      body.mobile-app-active[data-mview="alerts"] #liveRiderDetailBox,
+      body.mobile-app-active[data-mview="alerts"] #subCollabCard,
+      body.mobile-app-active[data-mview="alerts"] #liveRidersCard {
+        display: none !important;
+      }
+      body.mobile-app-active[data-mview="alerts"] #liveKpiGrid { display: grid !important; }
+      body.mobile-app-active[data-mview="alerts"] #liveAlertsCard { display: block !important; }
+
+      /* 3) 기사 현황 + 검색 풀스크린 모드 */
+      body.mobile-app-active[data-mview="riders"] #pane-live { display: block !important; }
+      body.mobile-app-active[data-mview="riders"] #liveKpiGrid,
+      body.mobile-app-active[data-mview="riders"] #liveAlertsCard,
+      body.mobile-app-active[data-mview="riders"] #liveMapCard,
+      body.mobile-app-active[data-mview="riders"] #subCollabCard {
+        display: none !important;
+      }
+      body.mobile-app-active[data-mview="riders"] #pane-live .card-hdr { display: flex !important; }
+      body.mobile-app-active[data-mview="riders"] #liveRidersCard { display: block !important; }
+
+      /* 4) 콜 교환 · 놓친 콜 풀스크린 모드 */
+      body.mobile-app-active[data-mview="collab"] #pane-live { display: block !important; }
+      body.mobile-app-active[data-mview="collab"] #pane-live .card-hdr,
+      body.mobile-app-active[data-mview="collab"] #liveKpiGrid,
+      body.mobile-app-active[data-mview="collab"] #liveAlertsCard,
+      body.mobile-app-active[data-mview="collab"] #liveMapCard,
+      body.mobile-app-active[data-mview="collab"] #liveRiderDetailBox,
+      body.mobile-app-active[data-mview="collab"] #liveRidersCard {
+        display: none !important;
+      }
+      body.mobile-app-active[data-mview="collab"] #subCollabCard { display: block !important; }
+
+      /* 5) 실적 풀스크린 모드 */
+      body.mobile-app-active[data-mview="analytics"] #pane-analytics { display: block !important; }
+
+      /* 6) 성향 풀스크린 모드 */
+      body.mobile-app-active[data-mview="learn"] #pane-learn { display: block !important; }
+
+      /* 7) AI 비서 풀스크린 모드 */
+      body.mobile-app-active[data-mview="ai"] #geminiChatDock {
+        display: flex !important;
+        flex-direction: column;
+        margin: 0 !important;
+        border-radius: 0 !important;
+        border: none !important;
+        min-height: calc(100dvh - 104px);
+      }
+      body.mobile-app-active[data-mview="ai"] #aiChatLog {
+        flex: 1 1 auto;
+        max-height: none !important;
+        min-height: 45dvh;
+      }
+
+      /* 8) 최고마스터 지사장 관리 풀스크린 모드 */
+      body.mobile-app-active[data-mview="admin"] #adminUserManageCard {
+        display: block !important;
+        margin: 0 !important;
+        border-radius: 0 !important;
+        min-height: calc(100dvh - 104px);
+      }
     }
 
     /* 로그인 & 회원가입 모달 게이트 */
@@ -553,6 +862,376 @@
       font-weight: 900;
       white-space: nowrap;
     }
+
+    /* [v4.49.33] 즉시 경보 배너 · 행동 코치 · 미래 예측 · 원격 지시 UI */
+    .instant-alert-banner {
+      display: none;
+      position: sticky;
+      top: 46px;
+      z-index: 9200;
+      margin: 0 0 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: linear-gradient(90deg, #991b1b, #dc2626);
+      color: #ffffff;
+      border: 1.5px solid #fca5a5;
+      box-shadow: 0 6px 18px rgba(220, 38, 38, 0.35);
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .instant-alert-banner.open { display: flex; }
+    .coach-card {
+      background: linear-gradient(135deg, #eff6ff 0%, #f0fdf4 100%);
+      border: 1.5px solid #3b82f6;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    .forecast-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 6px;
+    }
+    @media (max-width: 768px) {
+      .forecast-grid { grid-template-columns: 1fr; }
+      body.mobile-app-active[data-mview="map"] #futureForecastCard,
+      body.mobile-app-active[data-mview="map"] #remoteControlCard {
+        display: none !important;
+      }
+      body.mobile-app-active[data-mview="alerts"] #remoteControlCard {
+        display: none !important;
+      }
+      body.mobile-app-active[data-mview="riders"] #futureForecastCard,
+      body.mobile-app-active[data-mview="riders"] #remoteControlCard,
+      body.mobile-app-active[data-mview="collab"] #futureForecastCard,
+      body.mobile-app-active[data-mview="collab"] #remoteControlCard {
+        display: none !important;
+      }
+      body.mobile-app-active[data-mview="command"] #pane-live { display: block !important; }
+      body.mobile-app-active[data-mview="command"] #pane-live .card-hdr,
+      body.mobile-app-active[data-mview="command"] #liveKpiGrid,
+      body.mobile-app-active[data-mview="command"] #liveAlertsCard,
+      body.mobile-app-active[data-mview="command"] #liveMapCard,
+      body.mobile-app-active[data-mview="command"] #liveRiderDetailBox,
+      body.mobile-app-active[data-mview="command"] #subCollabCard,
+      body.mobile-app-active[data-mview="command"] #futureForecastCard,
+      body.mobile-app-active[data-mview="command"] #liveRidersCard {
+        display: none !important;
+      }
+      body.mobile-app-active[data-mview="command"] #remoteControlCard { display: block !important; }
+      body.mobile-app-active[data-mview="alerts"] #futureForecastCard { display: block !important; }
+      body.mobile-app-active[data-mview="map"] #myCoachCard { display: block !important; margin: 6px !important; }
+    }
+
+
+    /* [v4.49.34] 지사장급 이상 전용: 슈퍼히어로·부릉 실시간 콜 텍스트 피드 */
+    .text-feed-toolbar {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .feed-flt-btn {
+      padding: 4px 8px;
+      font-size: 11px;
+      border-radius: 6px;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      color: #334155;
+      font-weight: 800;
+    }
+    .feed-flt-btn.active {
+      background: #1d4ed8;
+      border-color: #1e40af;
+      color: #ffffff;
+    }
+    .text-feed-list {
+      max-height: 250px;
+      overflow-y: auto;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #ffffff;
+    }
+    .text-feed-row {
+      padding: 7px 9px;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 11.5px;
+      line-height: 1.4;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .text-feed-row:last-child { border-bottom: none; }
+    .text-feed-row:hover { background: #eff6ff; }
+    .text-feed-row.is-zero { background: #fef2f2; }
+    .text-feed-row.is-zero:hover { background: #fee2e2; }
+    @media (max-width: 768px) {
+      body.mobile-app-active[data-mview="map"] #liveTextFeedCard,
+      body.mobile-app-active[data-mview="alerts"] #liveTextFeedCard,
+      body.mobile-app-active[data-mview="riders"] #liveTextFeedCard,
+      body.mobile-app-active[data-mview="collab"] #liveTextFeedCard,
+      body.mobile-app-active[data-mview="command"] #liveTextFeedCard {
+        display: none !important;
+      }
+      body.mobile-app-active[data-mview="feed"] #pane-live { display: block !important; }
+      body.mobile-app-active[data-mview="feed"] #pane-live .card-hdr,
+      body.mobile-app-active[data-mview="feed"] #liveKpiGrid,
+      body.mobile-app-active[data-mview="feed"] #liveAlertsCard,
+      body.mobile-app-active[data-mview="feed"] #liveMapCard,
+      body.mobile-app-active[data-mview="feed"] #liveRiderDetailBox,
+      body.mobile-app-active[data-mview="feed"] #subCollabCard,
+      body.mobile-app-active[data-mview="feed"] #futureForecastCard,
+      body.mobile-app-active[data-mview="feed"] #remoteControlCard,
+      body.mobile-app-active[data-mview="feed"] #liveRidersCard {
+        display: none !important;
+      }
+      body.mobile-app-active[data-mview="feed"] #liveTextFeedCard {
+        display: block !important;
+        margin: 0 !important;
+        border-radius: 0 !important;
+        border: none !important;
+        min-height: calc(100dvh - 104px);
+      }
+      body.mobile-app-active[data-mview="feed"] #liveTextFeedList {
+        max-height: calc(100dvh - 220px);
+      }
+    }
+
+
+    /* [v4.49.36] 폰(모바일) 전용 대형 가독성 · 주력 화면 고정 · 적은 출력 개수 모드 */
+    .mob-focus-bar {
+      display: none;
+    }
+    @media (max-width: 768px) {
+      body.mobile-app-active {
+        font-size: 16px !important;
+        line-height: 1.55 !important;
+      }
+      body.mobile-app-active button {
+        min-height: 40px;
+        font-size: 13.5px !important;
+        padding: 8px 12px !important;
+      }
+      body.mobile-app-active .kpi-val {
+        font-size: 20px !important;
+      }
+      body.mobile-app-active .kpi-lbl,
+      body.mobile-app-active .kpi-sub {
+        font-size: 12.5px !important;
+      }
+      body.mobile-app-active .text-feed-row {
+        font-size: 14px !important;
+        padding: 10px 12px !important;
+      }
+      body.mobile-app-active .text-feed-row > div > div:last-child {
+        font-size: 12.5px !important;
+        margin-top: 4px !important;
+      }
+      body.mobile-app-active td,
+      body.mobile-app-active th {
+        font-size: 13.5px !important;
+        padding: 10px 9px !important;
+      }
+      .mob-focus-bar.open {
+        display: flex !important;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        padding: 6px 10px;
+        background: #e0f2fe;
+        border-bottom: 1px solid #93c5fd;
+        position: sticky;
+        top: 44px;
+        z-index: 8998;
+        font-size: 12.5px;
+        font-weight: 800;
+        color: #0f172a;
+      }
+      .mob-focus-bar button {
+        min-height: 32px !important;
+        padding: 4px 9px !important;
+        font-size: 11.5px !important;
+      }
+    }
+
+
+    /* [v4.49.37] 실제 슈퍼히어로 폰 관제 스타일(지도+출근바+빠른전환) 모바일 전용 */
+    .mob-quick-strip {
+      display: none;
+    }
+    @media (max-width: 768px) {
+      .mob-quick-strip.open {
+        display: flex !important;
+        gap: 5px;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding: 6px 8px;
+        background: #0f172a;
+        border-bottom: 1px solid #334155;
+        position: sticky;
+        top: 82px;
+        z-index: 8997;
+      }
+      .mob-q-chip {
+        flex: 0 0 auto;
+        min-height: 34px !important;
+        padding: 5px 10px !important;
+        font-size: 12px !important;
+        font-weight: 800 !important;
+        border-radius: 999px !important;
+        background: #1e293b !important;
+        color: #f8fafc !important;
+        border: 1px solid #475569 !important;
+        white-space: nowrap;
+      }
+      .mob-q-chip.active {
+        background: #facc15 !important;
+        color: #0f172a !important;
+        border-color: #eab308 !important;
+      }
+    }
+
+
+    /* [v4.49.39] 모바일 전용 신규/접수/진행/완료 카드 리스트 뷰어 */
+    .mob-status-drawer {
+      display: none;
+      margin: 8px;
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 10px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+    }
+    .mob-status-drawer.open {
+      display: block;
+    }
+    .mob-st-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 9px;
+      margin-bottom: 8px;
+    }
+    .mob-st-tab {
+      min-height: 36px !important;
+      padding: 6px 4px !important;
+      font-size: 12.5px !important;
+      font-weight: 800 !important;
+      border: none !important;
+      border-radius: 7px !important;
+      background: transparent !important;
+      color: #334155 !important;
+    }
+    .mob-st-tab.active {
+      background: #facc15 !important;
+      color: #0f172a !important;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+    }
+    .mob-order-card {
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+    }
+    .mob-order-card.st-req { background: #fef2f2; border-color: #fca5a5; }
+    .mob-order-card.st-rcv { background: #f8fafc; border-color: #cbd5e1; }
+    .mob-order-card.st-dsp { background: #eff6ff; border-color: #93c5fd; }
+    .mob-order-card.st-pkp { background: #ecfdf5; border-color: #6ee7b7; }
+    .mob-order-card.st-done { background: #f8fafc; border-color: #e2e8f0; }
+    .mob-chip-pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      margin-right: 4px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: #0f172a;
+    }
+    @media (max-width: 768px) {
+      body.mobile-app-active[data-mview="map"] #liveMapCard,
+      body.mobile-app-active[data-mview="map"] #myCoachCard {
+        display: none !important;
+      }
+      body.mobile-app-active[data-mview="map"] #mobStatusOrderDrawer {
+        display: block !important;
+      }
+    }
+
+
+    /* [v4.49.40] 폰/PC 라이트·블랙(다크) 모드 지원 + 불응/요EX/배정오더 모바일 시인성 */
+    body.sh-theme-dark {
+      --bg: #090d16;
+      --card: #111827;
+      --border: #1e293b;
+      --text: #f8fafc;
+      --sub: #94a3b8;
+      --primary: #2563eb;
+      --primary-light: #1e3a8a;
+      --green: #059669;
+      --green-light: #064e3b;
+      --amber: #d97706;
+      --red: #ef4444;
+    }
+    body.sh-theme-dark .top-header,
+    body.sh-theme-dark .card,
+    body.sh-theme-dark .chart-card,
+    body.sh-theme-dark .nav-btn,
+    body.sh-theme-dark .kpi-box,
+    body.sh-theme-dark .ai-chat-dock,
+    body.sh-theme-dark .mob-status-drawer {
+      background: #111827 !important;
+      color: #f8fafc !important;
+      border-color: #1e293b !important;
+    }
+    body.sh-theme-dark .mob-order-card {
+      background: #0f172a !important;
+      color: #f8fafc !important;
+      border-color: #334155 !important;
+    }
+    body.sh-theme-dark .mob-order-card.st-req {
+      background: #2a1215 !important;
+      border-color: #ef4444 !important;
+    }
+    body.sh-theme-dark .mob-order-card.st-dsp {
+      background: #0f203d !important;
+      border-color: #3b82f6 !important;
+    }
+    body.sh-theme-dark .mob-order-card.st-pkp {
+      background: #0b291e !important;
+      border-color: #10b981 !important;
+    }
+    body.sh-theme-dark .mob-chip-pill {
+      background: #1e293b !important;
+      color: #f8fafc !important;
+      border-color: #475569 !important;
+    }
+    body.sh-theme-dark input[type="text"],
+    body.sh-theme-dark input[type="password"],
+    body.sh-theme-dark select {
+      background: #0f172a !important;
+      color: #f8fafc !important;
+      border-color: #334155 !important;
+    }
+    body.sh-theme-dark table th {
+      background: #1e293b !important;
+      color: #e2e8f0 !important;
+    }
+    body.sh-theme-dark table td {
+      border-color: #1e293b !important;
+      color: #f1f5f9 !important;
+    }
+
   </style>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f172a" />
@@ -566,6 +1245,10 @@
     <div class="auth-box">
       <div class="auth-brand">🦸 슈퍼히어로 관제 프로</div>
       <div class="auth-desc">모바일 · 외부 PC 원격 실적·관제 대시보드 (구글 드라이브 보안 동기화)</div>
+      <div style="margin-bottom:10px;padding:7px 9px;border-radius:8px;background:#f8fafc;border:1px solid #cbd5e1;font-size:11.5px;color:#334155;">
+        • <b>최고마스터:</b> <code>ondal78</code> (전체 지사·한도·계정 관리)<br/>
+        • <b>지사장 기본:</b> 지사명(예: <code>동진주</code>) / 초기비번 <code>0000</code> (또는 승인된 지사장 ID)
+      </div>
 
       <div class="auth-tabs">
         <button id="tabLoginBtn" class="auth-tab active" type="button">로그인</button>
@@ -642,13 +1325,45 @@
         <div id="hdrSyncMeta" class="sync-meta">구글 드라이브 동기화 대기 중...</div>
       </div>
       <div class="hdr-actions">
+        <button id="btnToggleThemeMode" type="button" style="background:#1e293b;color:#f8fafc;border-color:#475569;" title="라이트/블랙(다크) 화면 모드 전환">🌙 블랙모드</button>
         <button id="btnMinimizeToBadge" class="sh-badge-btn" type="button" title="창을 최소화해 알람 배지로 띄우기">🔘 배지화</button>
         <button id="btnSubManagerModal" class="btn-amber" type="button" style="display:none;" title="지사 하위 관리자 계정(최대 3개) 및 노출 항목 설정">👥 하위관리자</button>
         <button id="btnRefreshNow" class="btn-green" type="button">🔄 최신 동기화</button>
         <button id="btnCopyMagicLink" class="btn-primary" type="button" title="웹앱 주소가 포함된 원클릭 접속 링크 복사">🔗 폰 접속링크 복사</button>
         <button id="btnLogout" class="btn-danger" type="button">로그아웃</button>
+        <button id="btnMobileHdrMenu" class="mobile-only-btn" type="button" title="추가 메뉴 열기">☰ 메뉴</button>
       </div>
     </header>
+
+    
+    <div id="mobileHdrDrawer" class="mobile-hdr-drawer">
+      <button id="btnMobSubMgr" class="btn-amber" type="button" style="display:none;">👥 하위관리자</button>
+      <button id="btnMobAdminUsers" class="btn-amber" type="button" style="display:none;">👑 지사장관리</button>
+      <button id="btnMobCopyLink" class="btn-primary" type="button" style="display:none;">🔗 접속링크</button>
+      <button id="btnMobLogout" class="btn-danger" type="button">🚪 로그아웃</button>
+    </div>
+
+    <div id="mobFocusBar" class="mob-focus-bar">
+      <span id="mobFocusStatusTxt">⭐ 주력: 지도</span>
+      <div style="display:flex;gap:5px;align-items:center;">
+        <button id="btnMobSetDefaultView" type="button" style="background:#ffffff;border-color:#3b82f6;color:#1e3a8a;">⭐ 이 화면을 주력으로</button>
+        <button id="btnMobJumpDefault" type="button" class="btn-primary">⚡ 주력열기</button>
+      </div>
+    </div>
+
+    <div id="mobQuickStrip" class="mob-quick-strip" aria-label="폰 관제 빠른 전환">
+      <button type="button" class="mob-q-chip active" data-mqview="map">🗺️ 실지도·출근</button>
+      <button type="button" class="mob-q-chip" data-mqview="orders_req">🆕 신규·접수</button>
+      <button type="button" class="mob-q-chip" data-mqview="orders_prog">🛵 진행(배차·픽업)</button>
+      <button type="button" class="mob-q-chip" data-mqview="orders_done">✅ 완료</button>
+      <button type="button" class="mob-q-chip" data-mqview="feed">📋 콜피드</button>
+      <button type="button" class="mob-q-chip" data-mqview="riders">🏍️ 라이더·페이</button>
+      <button type="button" class="mob-q-chip" data-mqview="learn">🏪 상점·성향</button>
+      <button type="button" class="mob-q-chip" data-mqview="analytics">📜 과거내역·실적</button>
+      <button type="button" class="mob-q-chip" data-mqview="alerts">🚨 경보</button>
+      <button type="button" class="mob-q-chip" data-mqview="command">📢 원격지시</button>
+      <button type="button" class="mob-q-chip" data-mqview="ai">🤖 AI비서</button>
+    </div>
 
     <nav class="nav-bar">
       <button class="nav-btn active" data-nav="live" type="button">📡 실시간 관제</button>
@@ -677,12 +1392,141 @@
           </div>
         </div>
 
+        <!-- [v4.49.33] 즉시 음성·배너 경보 띠 -->
+        <div id="instantAlertBanner" class="instant-alert-banner">
+          <div style="flex:1;min-width:180px;">
+            <div id="instantAlertTitle" style="font-size:13px;font-weight:900;">🚨 긴급 관제 알림</div>
+            <div id="instantAlertDesc" style="font-size:11.5px;opacity:0.95;margin-top:2px;"></div>
+          </div>
+          <div style="display:flex;gap:5px;align-items:center;">
+            <button id="btnAckInstantDirective" type="button" style="display:none;background:#fef08a;color:#78350f;border-color:#facc15;">✓ 확인완료</button>
+            <button id="btnFocusInstantAlert" type="button" style="background:#ffffff;color:#991b1b;">📍 위치보기</button>
+            <button id="btnDismissInstantAlert" type="button" style="background:rgba(0,0,0,0.25);color:#fff;border-color:rgba(255,255,255,0.4);">✕</button>
+          </div>
+        </div>
+
+        <!-- [v4.49.33] 하위관리자·직접투입 지사장 전용: 내 중심 관제 행동 코치 카드 -->
+        <div id="myCoachCard" class="coach-card" style="display:none;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+            <strong style="font-size:13px;color:#1e3a8a;">🧭 지금 내가 해야 할 일 (내 중심 관제 브리핑)</strong>
+            <span id="myCoachStatusPill" class="pill pill-info">분석 중</span>
+          </div>
+          <div id="myCoachBody" style="font-size:12px;color:#0f172a;line-height:1.5;"></div>
+        </div>
+
         <div id="liveKpiGrid" class="kpi-grid"></div>
+
+        <!-- [v4.49.33] 15~30분 미래 예측 & 피크/야간 수급 조절 카드 -->
+        <div id="futureForecastCard" class="chart-card" style="margin-bottom:10px;border-color:#a5b4fc;background:#f8fafc;">
+          <div class="chart-hdr" style="flex-wrap:wrap;gap:6px;">
+            <span>🔮 미래 예측 (폭주 · 공백 · 최단 백업 · 지연 판단) &amp; 피크 수급 조절</span>
+            <div style="display:flex;gap:5px;align-items:center;">
+              <span id="supplyLoadBadge" class="pill pill-info">수급 산출중</span>
+              <button id="btnToggleAlertVoice" type="button" class="btn-green" style="padding:3px 8px;font-size:11px;">🔊 경보음성 ON</button>
+            </div>
+          </div>
+          <div id="supplyAdviceLine" style="font-size:12px;font-weight:700;padding:6px 9px;border-radius:7px;background:#ffffff;border:1px solid #cbd5e1;margin-bottom:6px;"></div>
+          <div id="futureForecastGrid" class="forecast-grid"></div>
+        </div>
+
+        <!-- [v4.49.33] 폰 원격 지시(배정·이관·지연·현장지시) & 지사장 직접 투입 패널 -->
+        <div id="remoteControlCard" class="chart-card" style="margin-bottom:10px;border-color:#f59e0b;background:#fffbeb;">
+          <div class="chart-hdr" style="flex-wrap:wrap;gap:6px;">
+            <span>📢 폰 원격 지시 &amp; 지사장 직접 투입</span>
+            <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
+              <button id="btnToggleBossJoin" type="button" style="padding:4px 9px;font-size:11.5px;background:#ffffff;border-color:#d97706;color:#92400e;">👑 지사장 직접 투입 OFF</button>
+              <button id="btnReloadCmdStatus" type="button" style="padding:4px 8px;font-size:11px;">🔄 상태</button>
+            </div>
+          </div>
+
+          <div id="bossJoinConfigRow" style="display:none;margin-bottom:8px;padding:7px 9px;border-radius:7px;background:#ffffff;border:1px solid #fcd34d;gap:6px;align-items:center;flex-wrap:wrap;">
+            <span style="font-size:11.5px;font-weight:800;color:#92400e;">👑 내 투입 활동명:</span>
+            <input id="bossRiderNameInp" type="text" placeholder="관제에 표시될 내 이름 (예: 동진주지사장)" style="width:165px;padding:4px 7px;font-size:12px;" />
+            <button id="btnSaveBossRider" type="button" class="btn-amber" style="padding:4px 9px;font-size:11.5px;">투입 저장</button>
+          </div>
+
+          <div id="pcRemoteCmdBox" style="background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;padding:9px;margin-bottom:8px;">
+            <div style="font-size:12px;font-weight:800;color:#1e3a8a;margin-bottom:6px;">🖥️ PC 관제 원격 처리 (슈퍼히어로 · 부릉 동시 지시)</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;">
+              <select id="cmdOrderSel" style="font-size:12px;padding:6px;"><option value="">미배차/진행 오더 선택...</option></select>
+              <select id="cmdRiderSel" style="font-size:12px;padding:6px;"><option value="">투입·변경할 기사 선택...</option></select>
+            </div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;">
+              <button id="btnCmdAssignCall" type="button" class="btn-primary" style="padding:5px 9px;font-size:11.5px;">📌 배정/이관 지시</button>
+              <button type="button" class="btn-amber btn-cmd-delay" data-delay="5" style="padding:5px 8px;font-size:11.5px;">⏱️ +5분 지연</button>
+              <button type="button" class="btn-amber btn-cmd-delay" data-delay="10" style="padding:5px 8px;font-size:11.5px;">⏱️ +10분 지연</button>
+              <button type="button" class="btn-cmd-delay" data-delay="0" style="padding:5px 8px;font-size:11.5px;">⏱️ 지연해제</button>
+              <button id="btnCmdMaxCallUp" type="button" class="btn-green" style="padding:5px 8px;font-size:11.5px;">📈 선택기사 한도 +1건</button>
+            </div>
+          </div>
+
+          <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;padding:9px;margin-bottom:8px;">
+            <div style="font-size:12px;font-weight:800;color:#065f46;margin-bottom:6px;">📲 기사 · 하위관리자 현장 지시 발송 (수신 폰 즉시 음성안내)</div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;">
+              <select id="dirTargetSel" style="max-width:150px;font-size:12px;padding:5px;"><option value="ALL">📢 전체 지사원</option></select>
+              <input id="dirMsgInp" type="text" placeholder="지시 입력 (예: 하대동 공백 백업 이동 바랍니다)" style="flex:1;min-width:160px;font-size:12px;padding:6px;" />
+              <button id="btnSendDirective" type="button" class="btn-green" style="padding:6px 11px;font-size:12px;">전송</button>
+            </div>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;">
+              <button type="button" class="btn-quick-dir" data-cat="BACKUP" data-msg="공백 지역 백업 투입 바랍니다." style="padding:3px 7px;font-size:11px;">🕳️ 공백 백업요청</button>
+              <button type="button" class="btn-quick-dir" data-cat="BOSS_JOIN" data-msg="지사장이 현장에 직접 투입되었습니다. 급한 콜 처리합니다." style="padding:3px 7px;font-size:11px;">👑 지사장 투입알림</button>
+              <button type="button" class="btn-quick-dir" data-cat="URGENT" data-msg="픽업 지연 주의! 보유 콜 우선 처리 바랍니다." style="padding:3px 7px;font-size:11px;">🚨 지연주의 지시</button>
+            </div>
+          </div>
+
+          <div id="remoteLogWrap" style="font-size:11.5px;"></div>
+        </div>
+
+        <!-- [v4.49.35] 실시간 콜 텍스트 피드 (지사장급: 전체 / 하위관리자: 요청·진행만 표시) -->
+        <div id="liveTextFeedCard" class="chart-card" style="display:none;margin-bottom:10px;border-color:#64748b;">
+          <div class="chart-hdr" style="flex-wrap:wrap;gap:6px;">
+            <span>📋 실시간 콜 텍스트 피드 (슈퍼히어로 · 부릉) <span id="liveTextFeedRoleBadge" class="pill pill-info" style="margin-left:4px;">전체 조회</span></span>
+            <span id="liveTextFeedCount" class="pill pill-info">0건</span>
+          </div>
+          <div class="text-feed-toolbar">
+            <button type="button" class="feed-flt-btn active" data-feed-flt="ALL">전체</button>
+            <button type="button" class="feed-flt-btn" data-feed-flt="REQ_ONLY">요청</button>
+            <button type="button" class="feed-flt-btn" data-feed-flt="ACTIVE">진행(배차·픽업)</button>
+            <button type="button" class="feed-flt-btn mgr-only-feed-flt" data-feed-flt="UNASSIGNED">접수·요청</button>
+            <button type="button" class="feed-flt-btn mgr-only-feed-flt" data-feed-flt="ZERO">0원·단가주의</button>
+            <button type="button" class="feed-flt-btn mgr-only-feed-flt" data-feed-flt="VROONG">부릉</button>
+            <input id="liveTextFeedSearchInp" type="text" placeholder="상점·기사·동 검색..." style="flex:1;min-width:120px;padding:4px 8px;font-size:11.5px;width:auto;" />
+          </div>
+          <div id="liveTextFeedList" class="text-feed-list">
+            <div class="empty-box">실시간 콜 텍스트 피드 대기 중...</div>
+          </div>
+        </div>
 
         <!-- 1단(최상단): 관제 경보 · 부릉 연동 요약 -->
         <div id="liveAlertsCard" class="chart-card" style="margin-bottom:10px;">
           <div class="chart-hdr"><span>🚨 관제 경보 · 부릉 연동 요약</span></div>
           <div id="liveAlertsList"></div>
+        </div>
+
+        <!-- [v4.49.39] 폰 관제 스타일 신규(요청)/접수/진행(배차·픽업)/완료 카드 리스트 -->
+        <div id="mobStatusOrderDrawer" class="mob-status-drawer">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">
+            <strong style="font-size:14px;color:#0f172a;">📋 폰 관제 주문 현황</strong>
+            <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
+              <button id="btnMobDrawerTheme" type="button" style="min-height:32px!important;padding:4px 8px!important;font-size:11.5px!important;">🌙/☀️ 모드</button>
+              <button id="btnMobCompactToggle" type="button" style="min-height:32px!important;padding:4px 8px!important;font-size:11.5px!important;">간편모드 ON</button>
+              <button id="btnMobBackToRealMap" type="button" class="btn-primary" style="min-height:32px!important;padding:4px 9px!important;font-size:11.5px!important;">🗺️ 실지도 보기</button>
+            </div>
+          </div>
+          <div id="mobStatusTabsBar" class="mob-st-tabs">
+            <button type="button" class="mob-st-tab active" data-mob-st="REQ">신규(요청) <span id="mobStCntReq">0</span></button>
+            <button type="button" class="mob-st-tab" data-mob-st="RCV">접수 <span id="mobStCntRcv">0</span></button>
+            <button type="button" class="mob-st-tab" data-mob-st="PROG">진행 <span id="mobStCntProg">0</span></button>
+            <button type="button" class="mob-st-tab" data-mob-st="DONE">완료 <span id="mobStCntDone">0</span></button>
+          </div>
+          <div id="mobStatusSubFilter" style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;">
+            <button type="button" class="feed-flt-btn active" data-mob-sub="ALL">전체</button>
+            <button type="button" class="feed-flt-btn" data-mob-sub="DSP">배정(배차)</button>
+            <button type="button" class="feed-flt-btn" data-mob-sub="PKP">픽업</button>
+            <button type="button" class="feed-flt-btn" data-mob-sub="REFUSAL">불응·요EX</button>
+            <button type="button" class="feed-flt-btn" data-mob-sub="TIME">남은시간순</button>
+          </div>
+          <div id="mobStatusCardsList"></div>
         </div>
 
         <!-- 2단(중단): 실시간 관제 지도 (카카오 실지도 + 권역도 전환) -->
@@ -963,6 +1807,7 @@
           <label class="perm-item"><input id="subPermRiders" type="checkbox" checked /> 🏍️ 활동 기사 현황</label>
           <label class="perm-item"><input id="subPermGemini" type="checkbox" checked /> 🤖 제미나이 관제 채팅</label>
           <label class="perm-item"><input id="subPermTendency" type="checkbox" /> 🎯 기사·가게 성향(금액제외)</label>
+          <label class="perm-item"><input id="subPermCommand" type="checkbox" /> 📢 PC 원격 지시 권한</label>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
           <span id="subMgrFeedback" style="font-size:11.5px;font-weight:700;color:#0369a1;"></span>
@@ -1151,10 +1996,10 @@
       function isSamePersonPhoneAndName(nameA, phoneA, nameB, phoneB) {
         const pA = String(phoneA || '').replace(/[^0-9]/g, '');
         const pB = String(phoneB || '').replace(/[^0-9]/g, '');
-        if (!pA || !pB || pA !== pB) return false;
+        if (pA && pB && pA === pB) return true;
         const cA = extractPersonCore(nameA);
         const cB = extractPersonCore(nameB);
-        if (!cA || !cB) return false;
+        if (!cA || !cB || cA.length < 2 || cB.length < 2) return false;
         return cA === cB;
       }
 
@@ -1536,12 +2381,14 @@
           (cfg.webhookUrl ? ('드라이브 연동됨 · PC 최종저장: ' + updStr) : '⚠️ 드라이브 URL 미설정') + (isSub ? ' · 🔒 하위관리자 모드(민감정보 차단)' : '') + (syncNote || '');
 
         renderAllDashboardTabs();
+        syncMobileBottomBarPermissions();
+        setMobileFocusView(currentMobileView || 'map');
       }
 
       function getActiveSubPermissions() {
         const defP = { alerts: true, map: true, riders: true, gemini: true, tendency: false };
         if (!currentSession || currentSession.role !== 'SUB_MANAGER') {
-          return { alerts: true, map: true, riders: true, gemini: true, tendency: true };
+          return { alerts: true, map: true, riders: true, gemini: true, tendency: true, command: true };
         }
         const p = (currentSession && currentSession.permissions) || (drivePayload && drivePayload.userPermissions) || defP;
         return {
@@ -1549,7 +2396,8 @@
           map: p.map !== false,
           riders: p.riders !== false,
           gemini: p.gemini !== false,
-          tendency: Boolean(p.tendency)
+          tendency: Boolean(p.tendency),
+          command: Boolean(p.command)
         };
       }
 
@@ -1666,7 +2514,8 @@
                 '<label style="margin-right:6px;"><input type="checkbox" class="sub-edit-chk" data-uid="' + esc(u.id) + '" data-perm="map"' + (p.map !== false ? ' checked' : '') + ' />지도</label>' +
                 '<label style="margin-right:6px;"><input type="checkbox" class="sub-edit-chk" data-uid="' + esc(u.id) + '" data-perm="riders"' + (p.riders !== false ? ' checked' : '') + ' />기사</label>' +
                 '<label style="margin-right:6px;"><input type="checkbox" class="sub-edit-chk" data-uid="' + esc(u.id) + '" data-perm="gemini"' + (p.gemini !== false ? ' checked' : '') + ' />채팅</label>' +
-                '<label><input type="checkbox" class="sub-edit-chk" data-uid="' + esc(u.id) + '" data-perm="tendency"' + (p.tendency ? ' checked' : '') + ' />성향</label>' +
+                '<label style="margin-right:6px;"><input type="checkbox" class="sub-edit-chk" data-uid="' + esc(u.id) + '" data-perm="tendency"' + (p.tendency ? ' checked' : '') + ' />성향</label>' +
+                '<label><input type="checkbox" class="sub-edit-chk" data-uid="' + esc(u.id) + '" data-perm="command"' + (p.command ? ' checked' : '') + ' />원격지시</label>' +
               '</td>' +
               '<td>' +
                 '<button type="button" class="btn-green btn-save-sub-perm" data-uid="' + esc(u.id) + '" style="padding:3px 7px;font-size:11px;">저장</button> ' +
@@ -1776,7 +2625,8 @@
             map: Boolean(document.getElementById('subPermMap') && document.getElementById('subPermMap').checked),
             riders: Boolean(document.getElementById('subPermRiders') && document.getElementById('subPermRiders').checked),
             gemini: Boolean(document.getElementById('subPermGemini') && document.getElementById('subPermGemini').checked),
-            tendency: Boolean(document.getElementById('subPermTendency') && document.getElementById('subPermTendency').checked)
+            tendency: Boolean(document.getElementById('subPermTendency') && document.getElementById('subPermTendency').checked),
+            command: Boolean(document.getElementById('subPermCommand') && document.getElementById('subPermCommand').checked)
           };
           createSubBtn.disabled = true;
           const pwHash = await sha256Client(upw);
@@ -1801,6 +2651,9 @@
         saveSession(null);
         currentSession = null;
         appWrap.classList.remove('open');
+        document.body.classList.remove('mobile-app-active');
+        const mBar = document.getElementById('mobileBottomBar');
+        if (mBar) mBar.classList.remove('open');
         authScreen.style.display = 'flex';
         authMsg.textContent = '';
       });
@@ -2000,16 +2853,13 @@
 
               const ph = getPhoneDigits(rk) || String(rr.phone || '').replace(/[^0-9]/g, '');
               let targetKey = rk;
-              if (ph) {
-                const hitKey = Object.keys(entityTotals).find(function (ek) {
-                  return entityTotals[ek] && isSamePersonPhoneAndName(rk, ph, entityTotals[ek].name, entityTotals[ek].phone);
-                });
-                if (hitKey) {
-                  targetKey = hitKey;
-                  if (String(rk).length >= String(entityTotals[hitKey].name).length) {
-                    entityTotals[hitKey].name = rk;
-                  }
-                }
+              const hitKey = Object.keys(entityTotals).find(function (ek) {
+                return entityTotals[ek] && isSamePersonPhoneAndName(rk, ph, entityTotals[ek].name, entityTotals[ek].phone);
+              });
+              if (hitKey) {
+                targetKey = hitKey;
+                if (ph && !entityTotals[hitKey].phone) entityTotals[hitKey].phone = ph;
+                entityTotals[hitKey].name = rk;
               }
 
               if (!entityTotals[targetKey]) {
@@ -2548,7 +3398,7 @@
           const u = new URL(baseUrl);
           u.searchParams.set('appkey', jsKey);
           u.searchParams.set('region', regionName);
-          u.searchParams.set('v', '4.49.30');
+          u.searchParams.set('v', '4.49.41');
           fullSrc = u.toString();
         } catch (e) { return; }
 
@@ -2590,6 +3440,7 @@
           });
           if (hitRider) {
             selectedLiveRiderName = (selectedLiveRiderName === hitRider.name) ? '' : hitRider.name;
+            selectedLiveRiderCallIdx = -1;
             renderLiveTab();
             if (selectedLiveRiderName) {
               const dBox = document.getElementById('liveRiderDetailBox');
@@ -2629,12 +3480,30 @@
       }
 
       let selectedLiveRiderName = '';
+      let selectedLiveRiderCallIdx = -1;
       let selectedLiveZoneName = '';
+
+      function evaluateRiderCallProblemNote(cl, isMgrOrAbove) {
+        const issues = [];
+        const ov = Number(cl.overrunMin || -5);
+        const pMin = (cl.pickupMin !== null && cl.pickupMin !== undefined) ? Number(cl.pickupMin) : null;
+        if (isMgrOrAbove && cl.fare === 0) issues.push('🚨 0원(단가미입력)');
+        if (ov >= 15) issues.push('🚨 완료 +' + ov + '분 심각초과');
+        else if (ov >= 10) issues.push('⚠️ 완료 +' + ov + '분 시간문제');
+        else if (ov >= 5) issues.push('⚠️ 지연임박 (+' + ov + '분)');
+        if (cl.status === '배차' && pMin !== null && pMin <= -3) {
+          issues.push('⏱️ 픽업 ' + pMin + '분 경과');
+        } else if (cl.status === '픽업' && pMin !== null && pMin <= -17) {
+          issues.push('⏱️ 전달 ' + pMin + '분 경과');
+        }
+        return issues.length ? issues.join(' · ') : '✅ 지연·단가 문제 없음';
+      }
 
       function renderLiveRiderDetailCard(allRiders) {
         const box = document.getElementById('liveRiderDetailBox');
         if (!box) return;
         if (!selectedLiveRiderName) {
+          selectedLiveRiderCallIdx = -1;
           box.classList.remove('open');
           box.innerHTML = '';
           return;
@@ -2643,11 +3512,13 @@
           return x && x.name === selectedLiveRiderName;
         });
         if (!r) {
+          selectedLiveRiderCallIdx = -1;
           box.classList.remove('open');
           box.innerHTML = '';
           return;
         }
 
+        const isMgrOrAbove = isBranchManagerOrAbove();
         const pCls = r.problemLevel === 'URGENT' ? 'pill-urgent' : (r.problemLevel === 'WARN' || r.problemLevel === 'SOON' ? 'pill-warn' : (r.problemLevel === 'RESTING' ? 'pill-info' : 'pill-ok'));
         const vrTag = r.isVroongLinked ? ' <span class="pill pill-ok">🟢 부릉연계</span>' : '';
         const remSummary = r.totalRemMin > 0
@@ -2655,6 +3526,24 @@
           : '현재 진행 중인 콜 없음';
 
         const callsArr = Array.isArray(r.calls) ? r.calls : [];
+        if (selectedLiveRiderCallIdx >= callsArr.length) selectedLiveRiderCallIdx = -1;
+
+        // 1단계: 해당 기사 콜들의 문제 사항 요약 배너
+        const problemLines = [];
+        callsArr.forEach(function (cl, idx) {
+          const note = evaluateRiderCallProblemNote(cl, isMgrOrAbove);
+          if (note.indexOf('✅') !== 0) {
+            problemLines.push((idx + 1) + '번 [' + esc(cl.store || '-') + ']: ' + esc(note));
+          }
+        });
+        const problemBannerHtml = problemLines.length
+          ? ('<div style="margin-top:7px;padding:7px 9px;border-radius:7px;background:#fef2f2;border:1px solid #fca5a5;color:#991b1b;font-size:12px;font-weight:800;">' +
+              '⚠️ 콜 문제 진단: ' + problemLines.join(' / ') +
+            '</div>')
+          : (callsArr.length
+              ? '<div style="margin-top:7px;padding:6px 9px;border-radius:7px;background:#ecfdf5;border:1px solid #6ee7b7;color:#065f46;font-size:11.5px;font-weight:700;">✅ 보유 콜 지연·단가 문제 없음 (아래 콜 터치 시 실제 콜 상세 보기)</div>'
+              : '');
+
         let callsHtml = '';
         if (!callsArr.length) {
           callsHtml = '<div style="margin-top:8px;padding:8px 10px;border-radius:7px;background:#ffffff;border:1px dashed #94a3b8;font-size:12px;color:#475569;">' +
@@ -2668,19 +3557,45 @@
               ? '<span class="pill pill-info">📦 픽업</span>'
               : '<span class="pill pill-warn">🛵 배차</span>';
             const isVroongCall = String(cl.store || '').indexOf('[부릉]') !== -1;
-            const isBoreumCall = /보름/.test(String(cl.store || ''));
             const vrCallTag = isVroongCall ? ' <span class="pill pill-ok" style="font-size:10px;">부릉</span>' : '';
-            const etaRightHtml = isBoreumCall
-              ? ('<div style="font-size:11.5px;font-weight:800;color:#64748b;">QTA·ETA 미적용</div>')
-              : ('<div style="font-size:12px;font-weight:800;color:#1d4ed8;">약 ' + (cl.remMin || 0) + '분 남음</div>' +
-                 '<div style="font-size:11px;color:#64748b;">완료예정 ' + esc(cl.finishClock || '-') + '</div>');
+            const probShort = evaluateRiderCallProblemNote(cl, isMgrOrAbove);
+            const isProb = probShort.indexOf('✅') !== 0;
+            const isExpanded = selectedLiveRiderCallIdx === idx;
+            const etaRightHtml =
+              '<div style="font-size:12.5px;font-weight:900;color:#1d4ed8;">' + (cl.remMin || 0) + '분 남음</div>' +
+              '<div style="font-size:11px;color:#64748b;">' + esc(cl.finishClock || '-') + ' 완료</div>';
+
+            // 2단계: 콜 카드 클릭 시 실제 콜 상세 정보 확장 표시
+            let fullCallDetailHtml = '';
+            if (isExpanded) {
+              const fareStr = isMgrOrAbove
+                ? ((cl.fare !== null && cl.fare !== undefined) ? (Number(cl.fare).toLocaleString() + '원') : '미표기')
+                : '비공개';
+              const amtStr = (isMgrOrAbove && cl.orderAmount) ? (' · 물건값 ' + Number(cl.orderAmount).toLocaleString() + '원') : '';
+              const distStr = cl.distanceKm ? (' · ' + cl.distanceKm + 'km') : '';
+              const pkpMinStr = (cl.pickupMin !== null && cl.pickupMin !== undefined) ? (' · 픽업기준 ' + cl.pickupMin + '분') : '';
+              fullCallDetailHtml =
+                '<div style="width:100%;margin-top:7px;padding:8px 9px;border-radius:7px;background:#f8fafc;border:1px solid #93c5fd;font-size:12px;color:#0f172a;">' +
+                  '<div style="font-weight:900;color:#1e3a8a;margin-bottom:4px;">📄 실제 콜 상세 정보</div>' +
+                  (cl.storeRoadAddr ? ('<div>🏪 <strong>출발지:</strong> ' + esc(cl.storeRoadAddr) + '</div>') : '') +
+                  '<div>📍 <strong>도착지:</strong> ' + esc(cl.destShort || '도착지 확인') + (cl.destDetailAddr ? (' (' + esc(cl.destDetailAddr) + ')') : '') + '</div>' +
+                  '<div>💰 <strong>요금/거리:</strong> ' + esc(fareStr + amtStr + distStr + pkpMinStr) + '</div>' +
+                  (cl.reqMemo ? ('<div style="color:#b45309;font-weight:700;margin-top:2px;">📝 요청사항: ' + esc(cl.reqMemo) + '</div>') : '') +
+                  '<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">' +
+                    '<button type="button" class="btn-primary btn-select-call-for-cmd" data-call-store="' + esc(cl.store || '') + '" data-call-rider="' + esc(r.name) + '" style="padding:4px 9px;font-size:11.5px;">📢 이 콜 배정/이관 지시로</button>' +
+                  '</div>' +
+                '</div>';
+            }
+
             return (
-              '<div class="live-call-card">' +
+              '<div class="live-call-card" data-rider-call-idx="' + idx + '" style="cursor:pointer;border-color:' + (isExpanded ? '#1d4ed8' : (isProb ? '#fca5a5' : '#cbd5e1')) + ';background:' + (isProb ? '#fffafa' : '#ffffff') + ';">' +
                 '<div style="min-width:0;flex:1;">' +
-                  '<div><strong>' + (idx + 1) + '번</strong> ' + stBadge + vrCallTag + ' <strong>' + esc(cl.store || '-') + '</strong></div>' +
-                  '<div style="font-size:11.5px;color:#334155;margin-top:2px;">📍 도착지: <strong>' + esc(cl.destShort || '도착지 확인') + '</strong></div>' +
+                  '<div><strong>' + (idx + 1) + '번</strong> ' + stBadge + vrCallTag + ' <strong>' + esc(cl.store || '-') + '</strong> <span style="font-size:11px;color:#1d4ed8;font-weight:800;">' + (isExpanded ? '▲ 접기' : '▼ 실제콜 보기') + '</span></div>' +
+                  '<div style="font-size:11.5px;color:#334155;margin-top:2px;">📍 ' + esc(cl.destShort || '도착지 확인') + '</div>' +
+                  '<div style="font-size:11.5px;margin-top:2px;font-weight:800;color:' + (isProb ? '#dc2626' : '#059669') + ';">' + esc(probShort) + '</div>' +
                 '</div>' +
                 '<div style="text-align:right;flex-shrink:0;">' + etaRightHtml + '</div>' +
+                fullCallDetailHtml +
               '</div>'
             );
           }).join('');
@@ -2693,22 +3608,53 @@
         box.innerHTML =
           '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">' +
             '<div>' +
-              '<div style="font-size:14px;font-weight:900;color:#0f172a;">🏍️ ' + esc(r.name) + vrTag + ' <span class="pill ' + pCls + '">' + esc(r.badgeText || '-') + '</span></div>' +
+              '<div style="font-size:14.5px;font-weight:900;color:#0f172a;">🏍️ ' + esc(r.name) + vrTag + ' <span class="pill ' + pCls + '">' + esc(r.badgeText || '-') + '</span></div>' +
               '<div style="font-size:11.5px;color:#334155;margin-top:3px;">' +
                 '📍 현재 일대: <strong>' + esc(r.zoneName || '-') + '</strong> · ' +
-                '보유콜: <strong>픽업 ' + (r.pickupCount || 0) + ' / 배차 ' + (r.dispatchCount || 0) + '</strong> · ' + remSummary +
+                '배정 ' + (r.dispatchCount || 0) + ' / 픽업 ' + (r.pickupCount || 0) + ' · ' + remSummary +
               '</div>' +
             '</div>' +
             '<button id="btnCloseLiveRiderDetail" type="button" style="padding:3px 9px;font-size:11.5px;">✕ 닫기</button>' +
           '</div>' +
+          problemBannerHtml +
           routeHtml +
           callsHtml;
 
         box.classList.add('open');
+
+        box.querySelectorAll('.live-call-card[data-rider-call-idx]').forEach(function (cardEl) {
+          cardEl.addEventListener('click', function (ev) {
+            if (ev.target && ev.target.closest && ev.target.closest('button')) return;
+            const cIdx = parseInt(cardEl.getAttribute('data-rider-call-idx') || '-1', 10);
+            selectedLiveRiderCallIdx = (selectedLiveRiderCallIdx === cIdx) ? -1 : cIdx;
+            renderLiveRiderDetailCard(allRiders);
+          });
+        });
+
+        box.querySelectorAll('.btn-select-call-for-cmd').forEach(function (cmdBtn) {
+          cmdBtn.addEventListener('click', function (ev) {
+            ev.stopPropagation();
+            const stNm = cmdBtn.getAttribute('data-call-store') || '';
+            const rdNm = cmdBtn.getAttribute('data-call-rider') || '';
+            const ordSel = document.getElementById('cmdOrderSel');
+            if (ordSel && stNm) {
+              const hitOpt = Array.from(ordSel.options).find(function (o) { return o.value && o.value.indexOf(stNm) !== -1; });
+              if (hitOpt) ordSel.value = hitOpt.value;
+            }
+            if (window.innerWidth <= 768) {
+              setMobileFocusView('command');
+            } else {
+              const rcCard = document.getElementById('remoteControlCard');
+              if (rcCard && rcCard.scrollIntoView) rcCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+          });
+        });
+
         const closeBtn = document.getElementById('btnCloseLiveRiderDetail');
         if (closeBtn) {
           closeBtn.addEventListener('click', function () {
             selectedLiveRiderName = '';
+            selectedLiveRiderCallIdx = -1;
             renderLiveTab();
           });
         }
@@ -2843,7 +3789,7 @@
             parts.push(
               '<div style="padding:5px 7px;margin-top:4px;border-radius:6px;background:#ffffff;border:1px solid #bfdbfe;">' +
                 '<span class="pill pill-info">중간픽업</span> <strong>' + esc(m.store) + '</strong> → ' + esc(m.destShort || '-') +
-                ' <span style="color:#1d4ed8;font-weight:700;">(' + esc(m.sArea) + '→' + esc(m.dArea) + (/보름/.test(String(m.store || '')) ? ' · QTA/ETA 미적용' : (' · 예상 ' + (m.etaMin || 0) + '분')) + ')</span>' +
+                ' <span style="color:#1d4ed8;font-weight:700;">(' + esc(m.sArea) + '→' + esc(m.dArea) + (' · 예상 ' + (m.etaMin || 0) + '분') + ')</span>' +
               '</div>'
             );
           });
@@ -2878,6 +3824,241 @@
         }
 
         bodyEl.innerHTML = parts.join('');
+      }
+
+
+      // =====================================================================
+      // [v4.49.34] 지사장급 이상 전용: 슈퍼히어로·부릉 실시간 콜 텍스트 피드
+      // =====================================================================
+      let liveFeedFilterMode = 'ALL';
+      let liveFeedSearchQuery = '';
+
+      function isBranchManagerOrAbove() {
+        if (!currentSession || !currentSession.id) return false;
+        const r = String(currentSession.role || 'USER').toUpperCase();
+        if (r === 'SUB_MANAGER') return false;
+        return r === 'ADMIN' || r === 'USER' || r === 'MANAGER' || r === 'BRANCH_MANAGER';
+      }
+
+      function buildUnifiedLiveTextFeedItems(snap, riders) {
+        const items = [];
+        const seenKeys = {};
+        const rawList = (snap && Array.isArray(snap.liveFeedCalls)) ? snap.liveFeedCalls : [];
+
+        rawList.forEach(function (it, idx) {
+          if (!it) return;
+          const src = it.source || (/^\[부릉\]/.test(String(it.store || '')) ? '부릉' : '슈히');
+          const st = it.status || '요청';
+          const store = String(it.store || '-').replace(/^\[부릉\]\s*/, '');
+          const routeStr = (it.sArea || it.dArea)
+            ? ((it.sArea || '출발') + ' → ' + (it.destShort || it.dArea || '도착'))
+            : (it.destShort || '');
+          const k = String(it.key || (src + '_' + st + '_' + store + '_' + idx));
+          if (seenKeys[k]) return;
+          seenKeys[k] = true;
+          items.push({
+            key: k,
+            orderNo: it.orderNo || '',
+            source: src,
+            status: st,
+            store: store,
+            route: routeStr,
+            fare: (it.fare !== null && it.fare !== undefined && Number.isFinite(Number(it.fare))) ? Number(it.fare) : null,
+            rider: it.rider || '',
+            pickupMin: (it.pickupMin !== null && it.pickupMin !== undefined && Number.isFinite(Number(it.pickupMin))) ? Number(it.pickupMin) : null
+          });
+        });
+
+        // liveFeedCalls가 없는 구버전 스냅샷 호환용 폴백 (waitingOrders + riders[].calls)
+        if (!items.length && snap) {
+          const waits = (snap.mapPayload && Array.isArray(snap.mapPayload.waitingOrders)) ? snap.mapPayload.waitingOrders : [];
+          waits.forEach(function (w, idx) {
+            if (!w) return;
+            const src = w.isVroong ? '부릉' : '슈히';
+            const st = w.status || '요청';
+            const store = String(w.store || '-').replace(/^\[부릉\]\s*/, '');
+            const k = 'W_' + (w.key || idx);
+            if (seenKeys[k]) return;
+            seenKeys[k] = true;
+            items.push({
+              key: k,
+              orderNo: '',
+              source: src,
+              status: st,
+              store: store,
+              route: (w.storeZone || '') + (w.destZone ? (' → ' + w.destZone) : ''),
+              fare: null,
+              rider: '',
+              pickupMin: null
+            });
+          });
+
+          (Array.isArray(riders) ? riders : []).forEach(function (r) {
+            if (!r) return;
+            const rClean = String(r.name || '').replace(/^👑\s*/, '').trim();
+            (Array.isArray(r.calls) ? r.calls : []).forEach(function (cl, cIdx) {
+              if (!cl) return;
+              const src = cl.source || (/^\[부릉\]/.test(String(cl.store || '')) ? '부릉' : '슈히');
+              const store = String(cl.store || '-').replace(/^\[부릉\]\s*/, '');
+              const k = 'R_' + rClean + '_' + store + '_' + cIdx;
+              if (seenKeys[k]) return;
+              seenKeys[k] = true;
+              items.push({
+                key: k,
+                orderNo: '',
+                source: src,
+                status: cl.status || '배차',
+                store: store,
+                route: cl.destShort || '',
+                fare: (cl.fare !== null && cl.fare !== undefined && Number.isFinite(Number(cl.fare))) ? Number(cl.fare) : null,
+                rider: rClean,
+                pickupMin: cl.remMin !== undefined ? Number(cl.remMin) : null
+              });
+            });
+          });
+        }
+
+        const stOrder = { '요청': 1, '접수': 2, '배차': 3, '픽업': 4 };
+        items.sort(function (a, b) {
+          const aZero = (a.fare === 0) ? 0 : 1;
+          const bZero = (b.fare === 0) ? 0 : 1;
+          if (aZero !== bZero) return aZero - bZero;
+          return (stOrder[a.status] || 9) - (stOrder[b.status] || 9);
+        });
+        return items;
+      }
+
+      function renderLiveTextFeedCard(snap, riders) {
+        const cardEl = document.getElementById('liveTextFeedCard');
+        const listEl = document.getElementById('liveTextFeedList');
+        const cntEl = document.getElementById('liveTextFeedCount');
+        const roleBadgeEl = document.getElementById('liveTextFeedRoleBadge');
+        if (!cardEl || !listEl) return;
+
+        if (!currentSession || !currentSession.id) {
+          cardEl.style.display = 'none';
+          return;
+        }
+        const isMgrOrAbove = isBranchManagerOrAbove();
+        const isSubMgr = currentSession.role === 'SUB_MANAGER';
+        cardEl.style.display = 'block';
+
+        if (roleBadgeEl) {
+          roleBadgeEl.textContent = isMgrOrAbove ? '지사장급 · 전체 조회' : '하위관리자 · 요청·진행만';
+          roleBadgeEl.className = 'pill ' + (isMgrOrAbove ? 'pill-info' : 'pill-warn');
+        }
+
+        // 하위관리자에게는 지사장 전용 필터(접수·요청, 0원·단가주의, 부릉) 숨김
+        cardEl.querySelectorAll('.mgr-only-feed-flt').forEach(function (btn) {
+          btn.style.display = isMgrOrAbove ? '' : 'none';
+        });
+        if (!isMgrOrAbove && ['UNASSIGNED', 'ZERO', 'VROONG'].indexOf(liveFeedFilterMode) !== -1) {
+          liveFeedFilterMode = 'ALL';
+          cardEl.querySelectorAll('.feed-flt-btn[data-feed-flt]').forEach(function (x) {
+            x.classList.toggle('active', x.getAttribute('data-feed-flt') === 'ALL');
+          });
+        }
+
+        const rawUnified = buildUnifiedLiveTextFeedItems(snap, riders);
+        // 하위관리자는 '요청'과 '진행(배차·픽업)' 두 가지 상태만 허용 (접수 및 금액 차단)
+        const baseItems = isMgrOrAbove
+          ? rawUnified
+          : rawUnified.filter(function (it) { return /^(요청|배차|픽업)$/.test(String(it.status || '')); });
+
+        const q = String(liveFeedSearchQuery || '').trim().toLowerCase();
+
+        const filtered = baseItems.filter(function (it) {
+          if (liveFeedFilterMode === 'REQ_ONLY' && it.status !== '요청') return false;
+          if (liveFeedFilterMode === 'UNASSIGNED' && !/^(접수|요청)$/.test(it.status)) return false;
+          if (liveFeedFilterMode === 'ACTIVE' && !/^(배차|픽업)$/.test(it.status)) return false;
+          if (liveFeedFilterMode === 'ZERO' && it.fare !== 0) return false;
+          if (liveFeedFilterMode === 'VROONG' && it.source !== '부릉') return false;
+          if (!q) return true;
+          const hay = (it.source + ' ' + it.status + ' ' + it.store + ' ' + it.route + ' ' + it.rider).toLowerCase();
+          return hay.indexOf(q) !== -1;
+        });
+
+        if (cntEl) cntEl.textContent = filtered.length + ' / ' + baseItems.length + '건';
+
+        if (!filtered.length) {
+          listEl.innerHTML = '<div class="empty-box">조건에 맞는 실시간 콜이 없습니다.</div>';
+          return;
+        }
+
+        const feedLimit = isMobileViewportActive() ? 12 : 50;
+        listEl.innerHTML = filtered.slice(0, feedLimit).map(function (it) {
+          const isZero = isMgrOrAbove && it.fare === 0;
+          const srcCls = it.source === '부릉' ? 'pill-ok' : 'pill-info';
+          const stLabel = isMgrOrAbove ? it.status : (it.status === '요청' ? '요청' : '진행(' + it.status + ')');
+          const stCls = it.status === '요청' ? 'pill-urgent' : (it.status === '접수' ? 'pill-warn' : 'pill-ok');
+          const fareText = !isMgrOrAbove
+            ? ''
+            : ((it.fare !== null && it.fare > 0)
+                ? (it.fare.toLocaleString() + '원')
+                : (isZero ? '0원(확인)' : '단가미표기'));
+          const fareColor = isZero ? '#dc2626' : '#0f172a';
+          const riderText = it.rider ? ('🏍️ ' + it.rider) : '미배차';
+          const minText = (it.pickupMin !== null) ? (it.pickupMin + '분') : '';
+
+          return (
+            '<div class="text-feed-row' + (isZero ? ' is-zero' : '') + '" data-feed-store="' + esc(it.store) + '" data-feed-rider="' + esc(it.rider) + '">' +
+              '<div style="min-width:0;flex:1;">' +
+                '<div>' +
+                  '<span class="pill ' + srcCls + '">' + esc(it.source) + '</span> ' +
+                  '<span class="pill ' + stCls + '">' + esc(stLabel) + '</span> ' +
+                  '<strong>' + esc(it.store) + '</strong>' +
+                  (it.route ? (' <span style="color:#475569;">· ' + esc(it.route) + '</span>') : '') +
+                '</div>' +
+                '<div style="font-size:11px;color:#334155;margin-top:2px;">' +
+                  '<strong>' + esc(riderText) + '</strong>' +
+                  (minText ? (' · ⏱️ ' + esc(minText)) : '') +
+                '</div>' +
+              '</div>' +
+              (isMgrOrAbove ? ('<div style="text-align:right;flex-shrink:0;font-weight:900;color:' + fareColor + ';">' + esc(fareText) + '</div>') : '') +
+            '</div>'
+          );
+        }).join('');
+
+        listEl.querySelectorAll('.text-feed-row').forEach(function (rowEl) {
+          rowEl.addEventListener('click', function () {
+            const stNm = rowEl.getAttribute('data-feed-store') || '';
+            const rdNm = rowEl.getAttribute('data-feed-rider') || '';
+            const ordSel = document.getElementById('cmdOrderSel');
+            const ridSel = document.getElementById('cmdRiderSel');
+            if (ordSel && stNm) {
+              const hitOpt = Array.from(ordSel.options).find(function (o) { return o.value && o.value.indexOf(stNm) !== -1; });
+              if (hitOpt) ordSel.value = hitOpt.value;
+            }
+            if (ridSel && rdNm) {
+              const hitR = Array.from(ridSel.options).find(function (o) { return o.value && o.value.indexOf(rdNm) !== -1; });
+              if (hitR) ridSel.value = hitR.value;
+            }
+            if (rdNm) {
+              selectedLiveRiderName = rdNm;
+              renderLiveRiderDetailCard((snap && Array.isArray(snap.riders)) ? snap.riders : []);
+            }
+          });
+        });
+      }
+
+      document.querySelectorAll('.feed-flt-btn[data-feed-flt]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          liveFeedFilterMode = b.getAttribute('data-feed-flt') || 'ALL';
+          document.querySelectorAll('.feed-flt-btn[data-feed-flt]').forEach(function (x) {
+            x.classList.toggle('active', x === b);
+          });
+          const spNow = (drivePayload && drivePayload.liveSummary) || null;
+          renderLiveTextFeedCard(spNow, (spNow && Array.isArray(spNow.riders)) ? spNow.riders : []);
+        });
+      });
+
+      const feedSearchEl = document.getElementById('liveTextFeedSearchInp');
+      if (feedSearchEl) {
+        feedSearchEl.addEventListener('input', function () {
+          liveFeedSearchQuery = feedSearchEl.value || '';
+          const spNow = (drivePayload && drivePayload.liveSummary) || null;
+          renderLiveTextFeedCard(spNow, (spNow && Array.isArray(spNow.riders)) ? spNow.riders : []);
+        });
       }
 
       function renderLiveTab() {
@@ -2980,16 +4161,19 @@
 
         renderLiveRiderDetailCard(allRiders);
         renderSubCollabPanel(snap, allRiders);
+        renderLiveTextFeedCard(snap, allRiders);
+        renderFutureForecastAndCoach(snap, allRiders);
 
         ridersEl.innerHTML = !riders.length
           ? '<div class="empty-box">조건에 맞는 활동 기사가 없습니다.</div>'
           : '<table><thead><tr><th>기사/관리자</th><th>상태</th><th>보유콜</th><th>완료남은시간</th><th>현재권역</th></tr></thead><tbody>' +
-            riders.map(function (r) {
+            const mobRiderCap = isMobileViewportActive() ? 8 : riders.length;
+            riders.slice(0, mobRiderCap).map(function (r) {
               const pCls = r.problemLevel === 'URGENT' ? 'pill-urgent' : (r.problemLevel === 'WARN' || r.problemLevel === 'SOON' ? 'pill-warn' : (r.problemLevel === 'RESTING' ? 'pill-info' : 'pill-ok'));
               const vrTag = r.isVroongLinked ? ' <span class="pill pill-ok" style="font-size:10px;">🟢부릉연계</span>' : '';
               const isSel = selectedLiveRiderName === r.name;
               return '<tr class="clickable-row' + (isSel ? ' is-selected-row' : '') + '" data-live-rider="' + esc(r.name) + '"><td><strong>' + esc(r.name) + '</strong>' + vrTag + '</td><td><span class="pill ' + pCls + '">' + esc(r.badgeText || '-') + '</span></td>' +
-                '<td>픽업' + (r.pickupCount || 0) + ' / 배차' + (r.dispatchCount || 0) + '</td>' +
+                '<td>픽업' + (r.pickupCount || 0) + ' / 배차' + (r.dispatchCount || 0) + (r.todayDoneCount ? (' <span style="color:#059669;font-weight:700;">(완' + r.todayDoneCount + ')</span>') : '') + '</td>' +
                 '<td>' + (r.totalRemMin > 0 ? ('약 ' + r.totalRemMin + '분 (' + esc(r.totalFinishClock || '') + ')') : '-') + '</td>' +
                 '<td>' + esc(r.zoneName || '-') + '</td></tr>';
             }).join('') + '</tbody></table>';
@@ -2998,6 +4182,7 @@
           tr.addEventListener('click', function () {
             const nm = tr.getAttribute('data-live-rider') || '';
             selectedLiveRiderName = (selectedLiveRiderName === nm) ? '' : nm;
+            selectedLiveRiderCallIdx = -1;
             renderLiveTab();
             if (selectedLiveRiderName) {
               const dBox = document.getElementById('liveRiderDetailBox');
@@ -3009,6 +4194,11 @@
         });
 
         const alerts = Array.isArray(snap.alerts) ? snap.alerts : [];
+        const mAlertBadge = document.getElementById('mAlertCntBadge');
+        if (mAlertBadge) {
+          mAlertBadge.textContent = String(alerts.length);
+          mAlertBadge.classList.toggle('has-cnt', alerts.length > 0);
+        }
         alertsEl.innerHTML = !alerts.length
           ? '<div class="empty-box">현재 주의/긴급 경보가 없습니다.</div>'
           : alerts.map(function (a) {
@@ -3084,6 +4274,7 @@
             gEl.addEventListener('click', function () {
               const rn = gEl.getAttribute('data-map-rider') || '';
               selectedLiveRiderName = (selectedLiveRiderName === rn) ? '' : rn;
+              selectedLiveRiderCallIdx = -1;
               renderLiveTab();
               if (selectedLiveRiderName) {
                 const dBox = document.getElementById('liveRiderDetailBox');
@@ -4053,22 +5244,18 @@
           role: (currentSession && currentSession.role) || 'USER'
         };
       };
-      // [v4.49.25] 관제 창 배지화(최소화) + 알람 개수 + 상태별 파랑↔붉은색 동적 색상 변화
+      // [v4.49.31] 관제 창 배지화(최소화) + 알람 개수 + 상태별 파랑↔붉은색 동적 색상 변화 + 원상복구 보장
       let isDashboardBadgeMode = false;
       let badgeDragged = false;
+      let lastBadgeRestoreAt = 0;
 
       function computeHealthSeverityColor(urgentCnt, warnCnt, totalAlertCnt) {
-        // 0 = 가장 좋음(선명한 파랑 #1d4ed8), 1.0 = 심각/위급(선명한 붉은색 #dc2626)
         const rawScore = urgentCnt * 0.45 + warnCnt * 0.22 + Math.max(0, totalAlertCnt - urgentCnt - warnCnt) * 0.1;
         const sev = Math.max(0, Math.min(1, rawScore));
-        // Interpolate RGB from Blue (29, 78, 216) -> Crimson Red (220, 38, 38)
         const r = Math.round(29 + (220 - 29) * sev);
         const g = Math.round(78 + (38 - 78) * sev);
         const b = Math.round(216 + (38 - 216) * sev);
-        return {
-          sev: sev,
-          bg: 'rgb(' + r + ', ' + g + ', ' + b + ')'
-        };
+        return { sev: sev, bg: 'rgb(' + r + ', ' + g + ', ' + b + ')' };
       }
 
       function updateFloatingBadgeState() {
@@ -4111,14 +5298,35 @@
           appWrap.classList.remove('open');
           appWrap.style.display = 'none';
           if (chatDockEl) chatDockEl.style.display = 'none';
-          if (badgeEl) badgeEl.classList.add('open');
+          if (badgeEl) {
+            badgeEl.style.display = 'inline-flex';
+            badgeEl.classList.add('open');
+          }
           updateFloatingBadgeState();
+          syncMobileBottomBarPermissions();
         } else {
-          if (badgeEl) badgeEl.classList.remove('open');
+          const nowRestore = Date.now();
+          if (nowRestore - lastBadgeRestoreAt < 250) return;
+          lastBadgeRestoreAt = nowRestore;
+          if (badgeEl) {
+            badgeEl.classList.remove('open');
+            badgeEl.style.display = 'none';
+          }
+          if (!currentSession || !currentSession.id) {
+            currentSession = loadSession();
+          }
           if (currentSession && currentSession.id) {
-            appWrap.style.display = '';
+            authScreen.style.display = 'none';
+            appWrap.style.display = 'block';
             appWrap.classList.add('open');
+            if (chatDockEl) chatDockEl.style.display = '';
             applySubManagerPermissionsUi();
+            syncMobileBottomBarPermissions();
+            renderLiveTab();
+          } else {
+            appWrap.classList.remove('open');
+            appWrap.style.display = 'none';
+            authScreen.style.display = 'flex';
           }
         }
       }
@@ -4141,14 +5349,13 @@
           dragStartY = ev.clientY;
           origRight = parseInt(floatingBadgeEl.style.right || '16', 10) || 16;
           origBottom = parseInt(floatingBadgeEl.style.bottom || '18', 10) || 18;
-          try { floatingBadgeEl.setPointerCapture(ev.pointerId); } catch (e) {}
         });
 
         floatingBadgeEl.addEventListener('pointermove', function (ev) {
           if (!pointerDown) return;
           const dx = ev.clientX - dragStartX;
           const dy = ev.clientY - dragStartY;
-          if (Math.abs(dx) > 6 || Math.abs(dy) > 6) {
+          if (Math.abs(dx) > 12 || Math.abs(dy) > 12) {
             badgeDragged = true;
             const nextRight = Math.max(8, Math.min(window.innerWidth - 130, origRight - dx));
             const nextBottom = Math.max(8, Math.min(window.innerHeight - 60, origBottom - dy));
@@ -4157,10 +5364,16 @@
           }
         });
 
-        floatingBadgeEl.addEventListener('pointerup', function (ev) {
+        floatingBadgeEl.addEventListener('pointerup', function () {
           if (!pointerDown) return;
           pointerDown = false;
-          try { floatingBadgeEl.releasePointerCapture(ev.pointerId); } catch (e) {}
+          if (!badgeDragged) {
+            setDashboardBadgeMode(false);
+          }
+        });
+
+        floatingBadgeEl.addEventListener('click', function (ev) {
+          ev.preventDefault();
           if (!badgeDragged) {
             setDashboardBadgeMode(false);
           }
@@ -4171,6 +5384,672 @@
             ev.preventDefault();
             setDashboardBadgeMode(false);
           }
+        });
+      }
+
+
+      // [v4.49.36] 모바일 전용 주력 화면 저장 + 적은 출력 개수 + 원터치 전환
+      const MOB_DEFAULT_VIEW_KEY = 'sh_mob_default_view_v1';
+      function loadMobDefaultView() {
+        try {
+          const v = localStorage.getItem(MOB_DEFAULT_VIEW_KEY);
+          return v || 'map';
+        } catch (e) { return 'map'; }
+      }
+      function saveMobDefaultView(v) {
+        const clean = String(v || 'map').trim() || 'map';
+        try { localStorage.setItem(MOB_DEFAULT_VIEW_KEY, clean); } catch (e) {}
+        updateMobFocusBarUi();
+        return clean;
+      }
+      function isMobileViewportActive() {
+        return Boolean(currentSession && currentSession.id && !isDashboardBadgeMode && window.innerWidth <= 768);
+      }
+      let currentMobileView = loadMobDefaultView();
+
+      const MOB_VIEW_LABELS = {
+        map: '🗺️ 지도',
+        alerts: '🚨 경보',
+        riders: '🏍️ 기사',
+        collab: '🤝 교환',
+        command: '📢 지시',
+        feed: '📋 콜피드',
+        analytics: '📊 실적',
+        learn: '🎯 성향',
+        ai: '🤖 비서',
+        admin: '👑 지사장관리'
+      };
+
+      function updateMobFocusBarUi() {
+        const bar = document.getElementById('mobFocusBar');
+        const qStrip = document.getElementById('mobQuickStrip');
+        const txtEl = document.getElementById('mobFocusStatusTxt');
+        const pinBtn = document.getElementById('btnMobSetDefaultView');
+        const jumpBtn = document.getElementById('btnMobJumpDefault');
+        if (!bar) return;
+        const active = isMobileViewportActive();
+        bar.classList.toggle('open', active);
+        if (qStrip) {
+          qStrip.classList.toggle('open', active);
+          qStrip.querySelectorAll('.mob-q-chip[data-mqview]').forEach(function (ch) {
+            ch.classList.toggle('active', ch.getAttribute('data-mqview') === currentMobileView);
+          });
+        }
+        if (!active) return;
+        const defV = loadMobDefaultView();
+        const defLbl = MOB_VIEW_LABELS[defV] || defV;
+        if (txtEl) {
+          txtEl.textContent = '⭐ 주력: ' + defLbl + ' · 현재: ' + (MOB_VIEW_LABELS[currentMobileView] || currentMobileView);
+        }
+        if (pinBtn) {
+          const isAlreadyDef = (defV === currentMobileView);
+          pinBtn.textContent = isAlreadyDef ? '✓ 주력 지정됨' : '⭐ 이 화면을 주력으로';
+        }
+        if (jumpBtn) {
+          jumpBtn.style.display = (currentMobileView !== defV) ? 'inline-block' : 'none';
+          jumpBtn.textContent = '⚡ ' + defLbl;
+        }
+      }
+
+      const btnMobPinDef = document.getElementById('btnMobSetDefaultView');
+      if (btnMobPinDef) {
+        btnMobPinDef.addEventListener('click', function () {
+          saveMobDefaultView(currentMobileView);
+        });
+      }
+      const btnMobJumpDef = document.getElementById('btnMobJumpDefault');
+      if (btnMobJumpDef) {
+        btnMobJumpDef.addEventListener('click', function () {
+          setMobileFocusView(loadMobDefaultView());
+        });
+      }
+
+      function syncMobileBottomBarPermissions() {
+        const bar = document.getElementById('mobileBottomBar');
+        if (!bar) return;
+        const isLoggedIn = Boolean(currentSession && currentSession.id);
+        document.body.classList.toggle('mobile-app-active', isLoggedIn && !isDashboardBadgeMode);
+        bar.classList.toggle('open', isLoggedIn && !isDashboardBadgeMode);
+
+        if (!isLoggedIn) return;
+        const isSub = currentSession.role === 'SUB_MANAGER';
+        const isAdm = currentSession.role === 'ADMIN';
+        const perms = getActiveSubPermissions();
+        const boundRider = (currentSession && currentSession.riderName) ? String(currentSession.riderName).trim() : '';
+
+        const canSeeFeed = Boolean(isBranchManagerOrAbove() || isSub);
+        const visMap = {
+          map: perms.map !== false,
+          alerts: perms.alerts !== false,
+          riders: perms.riders !== false,
+          collab: Boolean(isSub || boundRider),
+          command: Boolean(!isSub || perms.command),
+          feed: canSeeFeed,
+          analytics: !isSub,
+          learn: (!isSub || perms.tendency),
+          ai: perms.gemini !== false
+        };
+
+        bar.querySelectorAll('.m-tab-btn[data-mview]').forEach(function (btn) {
+          const mv = btn.getAttribute('data-mview');
+          btn.style.display = visMap[mv] ? 'flex' : 'none';
+        });
+
+        const mobSubBtn = document.getElementById('btnMobSubMgr');
+        const mobAdmBtn = document.getElementById('btnMobAdminUsers');
+        const mobLinkBtn = document.getElementById('btnMobCopyLink');
+        if (mobSubBtn) mobSubBtn.style.display = isSub ? 'none' : '';
+        if (mobAdmBtn) mobAdmBtn.style.display = isAdm ? '' : 'none';
+        if (mobLinkBtn) mobLinkBtn.style.display = isAdm ? '' : 'none';
+
+        if (!visMap[currentMobileView] && currentMobileView !== 'admin') {
+          const firstValid = Object.keys(visMap).find(function (k) { return visMap[k]; }) || 'map';
+          setMobileFocusView(firstValid);
+        } else {
+          document.body.setAttribute('data-mview', currentMobileView);
+        }
+      }
+
+      function setMobileFocusView(viewName) {
+        currentMobileView = viewName || 'map';
+        document.body.setAttribute('data-mview', currentMobileView);
+        const bar = document.getElementById('mobileBottomBar');
+        if (bar) {
+          bar.querySelectorAll('.m-tab-btn[data-mview]').forEach(function (btn) {
+            btn.classList.toggle('active', btn.getAttribute('data-mview') === currentMobileView);
+          });
+        }
+        const drawer = document.getElementById('mobileHdrDrawer');
+        if (drawer) drawer.classList.remove('open');
+
+        updateMobFocusBarUi();
+        // 해당 뷰의 최신 콘텐츠 갱신
+        if (currentMobileView === 'map') {
+          renderLiveTab();
+          const snapNow = (drivePayload && drivePayload.liveSummary) || null;
+          if (snapNow) syncDashKakaoRealMap(snapNow, Array.isArray(snapNow.riders) ? snapNow.riders : [], true);
+        } else if (currentMobileView === 'analytics') {
+          renderAnalyticsTab();
+        } else if (currentMobileView === 'learn') {
+          renderLearnTab();
+        } else if (currentMobileView === 'admin') {
+          renderUsersManageTab();
+        }
+        renderMobileStatusOrderDrawer();
+        window.scrollTo(0, 0);
+      }
+
+      const mobQuickStripEl = document.getElementById('mobQuickStrip');
+      if (mobQuickStripEl) {
+        mobQuickStripEl.querySelectorAll('.mob-q-chip[data-mqview]').forEach(function (ch) {
+          ch.addEventListener('click', function () {
+            setMobileFocusView(ch.getAttribute('data-mqview') || 'map');
+          });
+        });
+      }
+
+      const mobBarEl = document.getElementById('mobileBottomBar');
+      if (mobBarEl) {
+        mobBarEl.querySelectorAll('.m-tab-btn[data-mview]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            setMobileFocusView(btn.getAttribute('data-mview') || 'map');
+          });
+        });
+      }
+
+      const mobMenuBtn = document.getElementById('btnMobileHdrMenu');
+      const mobDrawerEl = document.getElementById('mobileHdrDrawer');
+      if (mobMenuBtn && mobDrawerEl) {
+        mobMenuBtn.addEventListener('click', function () {
+          mobDrawerEl.classList.toggle('open');
+        });
+      }
+      const mobSubBtnEl = document.getElementById('btnMobSubMgr');
+      if (mobSubBtnEl) {
+        mobSubBtnEl.addEventListener('click', function () {
+          if (mobDrawerEl) mobDrawerEl.classList.remove('open');
+          const origBtn = document.getElementById('btnSubManagerModal');
+          if (origBtn) origBtn.click();
+        });
+      }
+      const mobAdmBtnEl = document.getElementById('btnMobAdminUsers');
+      if (mobAdmBtnEl) {
+        mobAdmBtnEl.addEventListener('click', function () {
+          setMobileFocusView('admin');
+        });
+      }
+      const mobLinkBtnEl = document.getElementById('btnMobCopyLink');
+      if (mobLinkBtnEl) {
+        mobLinkBtnEl.addEventListener('click', function () {
+          if (mobDrawerEl) mobDrawerEl.classList.remove('open');
+          copyMagicAccessLink();
+        });
+      }
+      const mobLogoutBtnEl = document.getElementById('btnMobLogout');
+      if (mobLogoutBtnEl) {
+        mobLogoutBtnEl.addEventListener('click', function () {
+          if (mobDrawerEl) mobDrawerEl.classList.remove('open');
+          const origOut = document.getElementById('btnLogout');
+          if (origOut) origOut.click();
+        });
+      }
+
+
+      // =====================================================================
+      // [v4.49.33] 즉시 음성/배너 경보 + 미래예측(폭주·공백·백업·지연) + 원격 지시 + 지사장 투입
+      // =====================================================================
+      let alertVoiceEnabled = true;
+      let lastAlertNotifyMap = {};
+      let lastSeenDirectiveId = '';
+      let activeInstantTarget = '';
+      let activeInstantDirId = '';
+      let bossJoinActive = false;
+
+      const btnToggleAlertVoiceEl = document.getElementById('btnToggleAlertVoice');
+      if (btnToggleAlertVoiceEl) {
+        btnToggleAlertVoiceEl.addEventListener('click', function () {
+          alertVoiceEnabled = !alertVoiceEnabled;
+          btnToggleAlertVoiceEl.textContent = alertVoiceEnabled ? '🔊 경보음성 ON' : '🔇 경보음성 OFF';
+          btnToggleAlertVoiceEl.className = alertVoiceEnabled ? 'btn-green' : '';
+        });
+      }
+
+      function speakUrgentVoice(text) {
+        if (!alertVoiceEnabled || !text || typeof window.speechSynthesis === 'undefined') return;
+        try {
+          const u = new SpeechSynthesisUtterance(String(text).slice(0, 110));
+          u.lang = 'ko-KR';
+          u.rate = 1.1;
+          window.speechSynthesis.speak(u);
+        } catch (e) {}
+      }
+
+      function triggerInstantAlertBanner(title, desc, targetFocus, dirId, speakPhrase) {
+        const banner = document.getElementById('instantAlertBanner');
+        const tEl = document.getElementById('instantAlertTitle');
+        const dEl = document.getElementById('instantAlertDesc');
+        const ackBtn = document.getElementById('btnAckInstantDirective');
+        if (!banner || !tEl || !dEl) return;
+        tEl.textContent = title;
+        dEl.textContent = desc;
+        activeInstantTarget = targetFocus || '';
+        activeInstantDirId = dirId || '';
+        if (ackBtn) ackBtn.style.display = dirId ? 'inline-block' : 'none';
+        banner.classList.add('open');
+        try { if (navigator.vibrate) navigator.vibrate([180, 90, 180]); } catch (e) {}
+        if (speakPhrase) speakUrgentVoice(speakPhrase);
+      }
+
+      const btnDismissInstant = document.getElementById('btnDismissInstantAlert');
+      if (btnDismissInstant) {
+        btnDismissInstant.addEventListener('click', function () {
+          const b = document.getElementById('instantAlertBanner');
+          if (b) b.classList.remove('open');
+        });
+      }
+      const btnFocusInstant = document.getElementById('btnFocusInstantAlert');
+      if (btnFocusInstant) {
+        btnFocusInstant.addEventListener('click', function () {
+          if (activeInstantTarget) {
+            selectedLiveZoneName = activeInstantTarget.indexOf('일대') !== -1 ? activeInstantTarget : '';
+            selectedLiveRiderName = activeInstantTarget.indexOf('일대') === -1 ? activeInstantTarget : '';
+          }
+          if (window.innerWidth <= 768) setMobileFocusView('map');
+          else renderLiveTab();
+        });
+      }
+      const btnAckInstant = document.getElementById('btnAckInstantDirective');
+      if (btnAckInstant) {
+        btnAckInstant.addEventListener('click', async function () {
+          if (!activeInstantDirId) return;
+          const cfg = loadCfg();
+          if (!cfg.webhookUrl || !currentSession) return;
+          await fetch(cfg.webhookUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'ack_directive',
+              branch: cfg.branch || currentSession.branch || '동진주',
+              token: currentSession.sessionToken || '',
+              dirId: activeInstantDirId,
+              ackName: (currentSession.riderName || currentSession.name || currentSession.id)
+            })
+          }).catch(function () {});
+          const b = document.getElementById('instantAlertBanner');
+          if (b) b.classList.remove('open');
+          activeInstantDirId = '';
+        });
+      }
+
+      // 클라이언트 통합 미래 예측(폭주 · 공백 · 백업시간 · 지연 판단) & 수급 부하 분석
+      function computeClientForecastAndAdvice(snap, riders) {
+        if (snap && snap.supplyDemand && Array.isArray(snap.futurePredictions) && snap.futurePredictions.length) {
+          return { supplyDemand: snap.supplyDemand, predictions: snap.futurePredictions };
+        }
+        const zWait = (snap && snap.waitingByZone) || {};
+        const waitOrders = (snap && snap.mapPayload && Array.isArray(snap.mapPayload.waitingOrders)) ? snap.mapPayload.waitingOrders : [];
+        const prepMap = (drivePayload && drivePayload.storePrep) || {};
+
+        const activeRiders = riders.filter(function (r) { return r && r.problemLevel !== 'RESTING'; });
+        const totalCapPerHr = Math.max(1, activeRiders.length * 4.0);
+        const totalWaiting = waitOrders.length || Object.keys(zWait).reduce(function (s, k) { return s + Number(zWait[k] || 0); }, 0);
+        const activeCalls = riders.reduce(function (s, r) { return s + Number(r.pickupCount || 0) + Number(r.dispatchCount || 0); }, 0);
+        const estDemandPerHr = Math.round((activeCalls * 2.2) + (totalWaiting * 3.5));
+        const loadRatio = Math.round((estDemandPerHr / totalCapPerHr) * 100) / 100;
+
+        let status = 'NORMAL', recMax = 3, recDelay = 0, delayReason = '현재 수급 균형 양호';
+        if (loadRatio >= 1.25 || (activeRiders.length <= 3 && totalWaiting >= 3)) {
+          status = 'SHORTAGE'; recMax = 4; recDelay = 10;
+          delayReason = '유입 대비 가용 기사 부족(부하 ' + Math.round(loadRatio * 100) + '%) → 지연 +10분·동시콜 4건 권고';
+        } else if (loadRatio >= 0.95) {
+          status = 'BUSY'; recMax = 3; recDelay = 5;
+          delayReason = '피크 혼잡 구간(부하 ' + Math.round(loadRatio * 100) + '%) → 인접 합배차·지연 +5분 검토';
+        }
+
+        const zoneList = Object.keys(zWait);
+        riders.forEach(function (r) {
+          if (r && r.zoneName && zoneList.indexOf(r.zoneName) === -1) zoneList.push(r.zoneName);
+        });
+        const predictions = [];
+        zoneList.slice(0, 10).forEach(function (zn) {
+          const wCnt = Number(zWait[zn] || 0);
+          const idleInZone = riders.filter(function (r) {
+            return r && Number(r.pickupCount || 0) + Number(r.dispatchCount || 0) === 0 && String(r.zoneName || '') === zn;
+          }).length;
+          const returningSoon = riders.filter(function (r) {
+            const nxtZ = String(r && (r.nextFreeZone || r.zoneName) || '');
+            return r && Number(r.totalRemMin || 0) > 0 && Number(r.totalRemMin || 99) <= 15 &&
+              (String(r.summaryLine || '').indexOf(zn.replace(/ 일대$/, '')) !== -1 || nxtZ === zn);
+          });
+          let bestBackup = null;
+          let bestEta = 999;
+          riders.forEach(function (r) {
+            if (!r || r.problemLevel === 'RESTING') return;
+            const rem = Number(r.totalRemMin || 0);
+            const sameZ = String(r.nextFreeZone || r.zoneName || '') === zn;
+            const moveEst = sameZ ? 2 : 7;
+            const totalB = rem + moveEst;
+            if (totalB < bestEta) { bestEta = totalB; bestBackup = r; }
+          });
+
+          if ((idleInZone === 0 && returningSoon.length === 0 && wCnt >= 1) || (bestEta >= 16 && wCnt >= 1)) {
+            predictions.push({
+              zone: zn, type: 'VACUUM', severity: bestEta >= 18 ? 'URGENT' : 'WARN',
+              etaWindowMin: 15, backupEtaMin: bestEta === 999 ? 25 : bestEta,
+              bestBackupRider: bestBackup ? (bestBackup.name + ' (' + bestEta + '분 뒤 투입)') : '가용 기사 없음',
+              recommendedAction: bestEta >= 18 ? '배달지연 +10분 설정 및 타 권역 기사 전진 배치' : '인접 기사 완료 후 복귀 유도'
+            });
+          } else if (wCnt >= 3) {
+            predictions.push({
+              zone: zn, type: 'SURGE', severity: wCnt >= 5 ? 'URGENT' : 'WARN',
+              etaWindowMin: 10, surgePct: Math.min(150, wCnt * 20), receptionWaiting: wCnt,
+              backupEtaMin: bestEta === 999 ? 15 : bestEta,
+              bestBackupRider: bestBackup ? (bestBackup.name + ' (' + bestEta + '분)') : '-',
+              recommendedAction: wCnt >= 5 ? '콜 폭주 진행 중 · 지연 +10분 및 3~4건 묶음 권고' : '합배차 우선 배정'
+            });
+          }
+        });
+
+        Object.keys(prepMap).forEach(function (sk) {
+          const sp = prepMap[sk];
+          if (!sp) return;
+          if (Number(sp.todayDeltaMin || 0) >= 4) {
+            predictions.push({
+              zone: sp.store, type: 'STORE_DELAY', severity: 'WARN',
+              etaWindowMin: 0, backupEtaMin: Number(sp.todayDeltaMin || 4),
+              bestBackupRider: '조리지연 +' + sp.todayDeltaMin + '분',
+              recommendedAction: '상점 조리시간 상향/지연 안내 및 늦은 픽업 방어'
+            });
+          }
+        });
+
+        return {
+          supplyDemand: {
+            loadRatio: loadRatio, status: status, activeRiders: activeRiders.length,
+            demandPerHour: estDemandPerHr, capacityPerHour: Math.round(totalCapPerHr),
+            recommendedMaxConcurrent: recMax, recommendedDelayMin: recDelay, delayReason: delayReason
+          },
+          predictions: predictions.slice(0, 6)
+        };
+      }
+
+      function renderFutureForecastAndCoach(snap, riders) {
+        const fc = computeClientForecastAndAdvice(snap, riders);
+        const sd = fc.supplyDemand || {};
+        const preds = fc.predictions || [];
+
+        const badge = document.getElementById('supplyLoadBadge');
+        const advLine = document.getElementById('supplyAdviceLine');
+        const grid = document.getElementById('futureForecastGrid');
+        if (badge) {
+          const pct = Math.round(Number(sd.loadRatio || 1) * 100);
+          badge.className = 'pill ' + (sd.status === 'SHORTAGE' ? 'pill-urgent' : (sd.status === 'BUSY' ? 'pill-warn' : 'pill-ok'));
+          badge.textContent = (sd.status === 'SHORTAGE' ? '🔴 부족 ' : (sd.status === 'BUSY' ? '🟡 혼잡 ' : '🟢 균형 ')) + pct + '%';
+        }
+        if (advLine) {
+          advLine.innerHTML = '⚖️ ' + esc(sd.delayReason || '-') +
+            ' <span style="color:#1d4ed8;">(권고 동시배차 ' + (sd.recommendedMaxConcurrent || 3) + '건 · 권장지연 ' + (sd.recommendedDelayMin || 0) + '분)</span>';
+        }
+        if (grid) {
+          grid.innerHTML = !preds.length
+            ? '<div class="empty-box" style="padding:10px;grid-column:1/-1;">향후 15~30분 내 기사 공백 또는 폭주 위험 지역이 감지되지 않았습니다.</div>'
+            : preds.map(function (p) {
+                const isUrg = p.severity === 'URGENT';
+                const tag = p.type === 'VACUUM' ? '🕳️ 공백예측' : (p.type === 'SURGE' ? '📈 폭주예측' : '🍳 상점지연');
+                return '<div style="background:#ffffff;border:1.5px solid ' + (isUrg ? '#fca5a5' : '#fcd34d') + ';border-radius:8px;padding:8px 10px;">' +
+                  '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">' +
+                    '<strong style="font-size:12.5px;">' + esc(p.zone) + '</strong>' +
+                    '<span class="pill ' + (isUrg ? 'pill-urgent' : 'pill-warn') + '">' + tag + '</span>' +
+                  '</div>' +
+                  '<div style="font-size:11.5px;color:#334155;">백업/대기: <strong>' + esc(p.bestBackupRider || '-') + '</strong></div>' +
+                  '<div style="font-size:11.5px;color:#b91c1c;font-weight:700;margin-top:2px;">👉 ' + esc(p.recommendedAction || '') + '</div>' +
+                '</div>';
+              }).join('');
+        }
+
+        const coachCard = document.getElementById('myCoachCard');
+        const coachBody = document.getElementById('myCoachBody');
+        const coachPill = document.getElementById('myCoachStatusPill');
+        const myTargetName = (currentSession && currentSession.role === 'SUB_MANAGER')
+          ? String(currentSession.riderName || currentSession.name || '').trim()
+          : (bossJoinActive ? String((document.getElementById('bossRiderNameInp') && document.getElementById('bossRiderNameInp').value) || (currentSession && currentSession.name) || '').trim() : '');
+        if (coachCard && coachBody) {
+          if (!myTargetName) {
+            coachCard.style.display = 'none';
+          } else {
+            coachCard.style.display = 'block';
+            const me = riders.find(function (r) { return r && (r.name === myTargetName || String(r.name || '').indexOf(myTargetName) !== -1); });
+            const myActive = me ? (Number(me.pickupCount || 0) + Number(me.dispatchCount || 0)) : 0;
+            const myFinish = me ? Number(me.totalRemMin || 0) : 0;
+            const myZone = me ? (me.nextFreeZone || me.zoneName || '-') : '현위치';
+            const urgentVacuum = preds.find(function (p) { return p.type === 'VACUUM' || p.type === 'SURGE'; });
+            const sc = (snap && snap.subCollab) || {};
+            const firstCatch = (Array.isArray(sc.catchableCalls) ? sc.catchableCalls : [])[0];
+            if (coachPill) coachPill.textContent = bossJoinActive ? ('👑 지사장 투입중 (' + myTargetName + ')') : ('🎯 ' + myTargetName);
+
+            const lines = [];
+            lines.push('1️⃣ <strong>내 상태:</strong> ' + (me ? ('보유 ' + myActive + '건 · ' + myZone + ' (' + (myFinish > 0 ? (myFinish + '분 후 완료') : '대기중') + ') · 금일 ' + Number(me.todayDoneCount || 0) + '건') : '현재 지사 대기/투입 준비'));
+            lines.push('2️⃣ <strong>우선 처리:</strong> ' + (firstCatch ? ('미확보 콜 <strong>[' + esc(firstCatch.store) + ']</strong> (' + esc(firstCatch.sArea) + '→' + esc(firstCatch.dArea) + ') 즉시 확보 추천') : '현재 지사 내 미확보 급콜 없음'));
+            lines.push('3️⃣ <strong>다음 이동 조언:</strong> ' + (urgentVacuum ? ('<strong>[' + esc(urgentVacuum.zone) + ']</strong> ' + esc(urgentVacuum.recommendedAction)) : '전 권역 안정 · 완료 후 중심권 대기 권장'));
+            coachBody.innerHTML = lines.join('<br/>');
+          }
+        }
+
+        const nowMs = Date.now();
+        const alerts = (snap && Array.isArray(snap.alerts)) ? snap.alerts : [];
+        const topUrg = alerts.find(function (a) { return a && (a.level === 'URGENT' || a.level === 'CRITICAL_ZERO'); });
+        if (topUrg) {
+          const aKey = String(topUrg.title || '');
+          if (!lastAlertNotifyMap[aKey] || (nowMs - lastAlertNotifyMap[aKey]) >= 180000) {
+            lastAlertNotifyMap[aKey] = nowMs;
+            triggerInstantAlertBanner('🚨 ' + (topUrg.title || '긴급 경보'), topUrg.desc || '', '', '', '긴급 관제 경보, ' + (topUrg.title || ''));
+          }
+        }
+        const dirs = (drivePayload && Array.isArray(drivePayload.directives)) ? drivePayload.directives : [];
+        const newestDir = dirs.find(function (d) {
+          if (!d || d.dirId === lastSeenDirectiveId) return false;
+          if ((nowMs - Number(d.createdAt || 0)) > 1800000) return false;
+          const myId = currentSession ? currentSession.id : '';
+          const myR = currentSession ? (currentSession.riderName || '') : '';
+          return d.senderId !== myId && (d.targetRider === 'ALL' || d.targetRider === myId || (myR && d.targetRider.indexOf(myR) !== -1));
+        });
+        if (newestDir) {
+          lastSeenDirectiveId = newestDir.dirId;
+          triggerInstantAlertBanner('📢 [' + newestDir.senderName + '] 현장 지시', newestDir.message, '', newestDir.dirId, '관제 지시, ' + newestDir.message);
+        }
+
+        populateRemoteCommandUi(snap, riders);
+      }
+
+      async function sendRemoteCommand(cmdType, targetOrderId, targetStore, targetRider, value, note) {
+        const cfg = loadCfg();
+        if (!cfg.webhookUrl || !currentSession) return alert('로그인 후 사용 가능합니다.');
+        try {
+          const resp = await fetch(cfg.webhookUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'dispatch_command',
+              branch: cfg.branch || currentSession.branch || '동진주',
+              token: currentSession.sessionToken || '',
+              cmdType: cmdType,
+              targetOrderId: targetOrderId || '',
+              targetStore: targetStore || '',
+              targetRider: targetRider || '',
+              value: value,
+              note: note || ''
+            })
+          });
+          const j = await resp.json();
+          if (j && j.ok) {
+            drivePayload.remoteCommands = j.remoteCommands || drivePayload.remoteCommands || [];
+            saveCachedDrivePayload(drivePayload);
+            populateRemoteCommandUi((drivePayload && drivePayload.liveSummary) || null, ((drivePayload && drivePayload.liveSummary && drivePayload.liveSummary.riders) || []));
+            alert('📤 PC 관제 프로그램에 원격 지시를 전송했습니다.');
+          } else {
+            alert('전송 실패: ' + ((j && j.error) || '권한을 확인하세요.'));
+          }
+        } catch (e) {
+          alert('네트워크 오류로 지시를 전송하지 못했습니다.');
+        }
+      }
+
+      async function sendFieldDirective(targetRider, category, message) {
+        const cfg = loadCfg();
+        if (!cfg.webhookUrl || !currentSession) return alert('로그인 후 사용 가능합니다.');
+        const msg = String(message || '').trim();
+        if (!msg) return alert('지시 내용을 입력해 주세요.');
+        try {
+          const resp = await fetch(cfg.webhookUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'send_directive',
+              branch: cfg.branch || currentSession.branch || '동진주',
+              token: currentSession.sessionToken || '',
+              targetRider: targetRider || 'ALL',
+              category: category || 'BACKUP',
+              senderName: currentSession.name || currentSession.id,
+              message: msg
+            })
+          });
+          const j = await resp.json();
+          if (j && j.ok) {
+            drivePayload.directives = j.directives || drivePayload.directives || [];
+            saveCachedDrivePayload(drivePayload);
+            const inp = document.getElementById('dirMsgInp');
+            if (inp) inp.value = '';
+            populateRemoteCommandUi((drivePayload && drivePayload.liveSummary) || null, ((drivePayload && drivePayload.liveSummary && drivePayload.liveSummary.riders) || []));
+            alert('✅ 현장 지시를 발송했습니다.');
+          } else {
+            alert('발송 실패: ' + ((j && j.error) || '오류'));
+          }
+        } catch (e) { alert('네트워크 오류'); }
+      }
+
+      function populateRemoteCommandUi(snap, riders) {
+        const ordSel = document.getElementById('cmdOrderSel');
+        const ridSel = document.getElementById('cmdRiderSel');
+        const dirSel = document.getElementById('dirTargetSel');
+        const logWrap = document.getElementById('remoteLogWrap');
+        const pcBox = document.getElementById('pcRemoteCmdBox');
+        const isSub = currentSession && currentSession.role === 'SUB_MANAGER';
+        if (pcBox) {
+          const allowPcCmd = !isSub || Boolean(currentSession && currentSession.permissions && currentSession.permissions.command);
+          pcBox.style.display = allowPcCmd ? 'block' : 'none';
+        }
+        if (ordSel) {
+          const prevO = ordSel.value;
+          const opts = ['<option value="">미배차/진행 오더 선택...</option>'];
+          const waits = (snap && snap.mapPayload && Array.isArray(snap.mapPayload.waitingOrders)) ? snap.mapPayload.waitingOrders : [];
+          waits.forEach(function (w) {
+            const tag = w.isVroong ? '[부릉]' : '[슈히]';
+            opts.push('<option value="' + esc(w.key || w.store) + '">' + esc(tag + ' ' + (w.store || '-') + ' (' + (w.storeZone || '') + '→' + (w.destZone || '') + ')') + '</option>');
+          });
+          riders.forEach(function (r) {
+            (Array.isArray(r.calls) ? r.calls : []).forEach(function (cl) {
+              opts.push('<option value="' + esc(r.name + '|' + (cl.store || '')) + '">' + esc('[' + r.name + '] ' + (cl.store || '-') + ' → ' + (cl.destShort || '')) + '</option>');
+            });
+          });
+          ordSel.innerHTML = opts.join('');
+          if (prevO) ordSel.value = prevO;
+        }
+        if (ridSel) {
+          const prevR = ridSel.value;
+          ridSel.innerHTML = ['<option value="">투입·변경할 기사 선택...</option>'].concat(
+            riders.map(function (r) {
+              const cnt = Number(r.pickupCount || 0) + Number(r.dispatchCount || 0);
+              const doneTxt = r.todayDoneCount !== undefined ? (' · 완료' + r.todayDoneCount) : '';
+              return '<option value="' + esc(r.name) + '">' + esc(r.name + ' (보유 ' + cnt + '건' + doneTxt + ' · ' + (r.nextFreeZone || r.zoneName || '-') + ')') + '</option>';
+            })
+          ).join('');
+          if (prevR) ridSel.value = prevR;
+        }
+        if (dirSel) {
+          const prevD = dirSel.value;
+          dirSel.innerHTML = ['<option value="ALL">📢 전체 지사원</option>'].concat(
+            riders.map(function (r) { return '<option value="' + esc(r.name) + '">' + esc('🏍️ ' + r.name) + '</option>'; })
+          ).join('');
+          if (prevD) dirSel.value = prevD;
+        }
+        if (logWrap) {
+          const cmds = (drivePayload && Array.isArray(drivePayload.remoteCommands)) ? drivePayload.remoteCommands.slice(0, 4) : [];
+          const dirs = (drivePayload && Array.isArray(drivePayload.directives)) ? drivePayload.directives.slice(0, 4) : [];
+          const itemsHtml = [];
+          cmds.forEach(function (c) {
+            const stCls = c.status === 'DONE' ? 'pill-ok' : (c.status === 'FAILED' ? 'pill-urgent' : 'pill-warn');
+            itemsHtml.push('<div><span class="pill ' + stCls + '">' + esc(c.status) + '</span> <strong>[' + esc(c.type) + ']</strong> ' + esc(c.targetRider || c.targetOrderId || c.value) + ' ' + esc(c.resultMsg || '') + '</div>');
+          });
+          dirs.forEach(function (d) {
+            const ackCnt = Array.isArray(d.ackedBy) ? d.ackedBy.length : 0;
+            itemsHtml.push('<div><span class="pill pill-info">지시</span> <strong>' + esc(d.targetRider) + ':</strong> ' + esc(d.message) + ' <span style="color:#059669;">(확인 ' + ackCnt + '명)</span></div>');
+          });
+          logWrap.innerHTML = itemsHtml.length ? itemsHtml.join('') : '<div style="color:#64748b;">최근 발송한 원격·현장 지시가 없습니다.</div>';
+        }
+      }
+
+      const btnBoss = document.getElementById('btnToggleBossJoin');
+      const bossRow = document.getElementById('bossJoinConfigRow');
+      if (btnBoss && bossRow) {
+        btnBoss.addEventListener('click', function () {
+          bossJoinActive = !bossJoinActive;
+          btnBoss.textContent = bossJoinActive ? '👑 지사장 직접 투입 ON' : '👑 지사장 직접 투입 OFF';
+          btnBoss.className = bossJoinActive ? 'btn-amber' : '';
+          bossRow.style.display = bossJoinActive ? 'flex' : 'none';
+          const inp = document.getElementById('bossRiderNameInp');
+          if (inp && !inp.value && currentSession) inp.value = currentSession.name || '';
+          renderLiveTab();
+        });
+      }
+      const btnSaveBoss = document.getElementById('btnSaveBossRider');
+      if (btnSaveBoss) {
+        btnSaveBoss.addEventListener('click', function () {
+          const nm = (document.getElementById('bossRiderNameInp') && document.getElementById('bossRiderNameInp').value) || '';
+          sendRemoteCommand('BOSS_MODE', '', '', nm.trim(), bossJoinActive ? 'ON' : 'OFF', '지사장 직접 투입');
+        });
+      }
+      const btnAssign = document.getElementById('btnCmdAssignCall');
+      if (btnAssign) {
+        btnAssign.addEventListener('click', function () {
+          const ord = (document.getElementById('cmdOrderSel') && document.getElementById('cmdOrderSel').value) || '';
+          const rid = (document.getElementById('cmdRiderSel') && document.getElementById('cmdRiderSel').value) || '';
+          if (!ord || !rid) return alert('오더와 기사를 모두 선택해 주세요.');
+          sendRemoteCommand('ASSIGN_OR_TRANSFER', ord, ord, rid, '', '폰 원격 배정/이관');
+        });
+      }
+      document.querySelectorAll('.btn-cmd-delay').forEach(function (b) {
+        b.addEventListener('click', function () {
+          const dMin = Number(b.getAttribute('data-delay') || 0);
+          sendRemoteCommand('SET_DELAY', '', '', '', dMin, '폰 원격 지연 설정 ' + dMin + '분');
+        });
+      });
+      const btnMaxUp = document.getElementById('btnCmdMaxCallUp');
+      if (btnMaxUp) {
+        btnMaxUp.addEventListener('click', function () {
+          const rid = (document.getElementById('cmdRiderSel') && document.getElementById('cmdRiderSel').value) || '';
+          if (!rid) return alert('대상 기사를 먼저 선택해 주세요.');
+          sendRemoteCommand('SET_MAX_CONCURRENT', '', '', rid, '+1', '피크 한도 +1건 상향');
+        });
+      }
+      const btnSendDir = document.getElementById('btnSendDirective');
+      if (btnSendDir) {
+        btnSendDir.addEventListener('click', function () {
+          const tgt = (document.getElementById('dirTargetSel') && document.getElementById('dirTargetSel').value) || 'ALL';
+          const msg = (document.getElementById('dirMsgInp') && document.getElementById('dirMsgInp').value) || '';
+          sendFieldDirective(tgt, 'NOTICE', msg);
+        });
+      }
+      document.querySelectorAll('.btn-quick-dir').forEach(function (qb) {
+        qb.addEventListener('click', function () {
+          const tgt = (document.getElementById('dirTargetSel') && document.getElementById('dirTargetSel').value) || 'ALL';
+          sendFieldDirective(tgt, qb.getAttribute('data-cat') || 'BACKUP', qb.getAttribute('data-msg') || '');
+        });
+      });
+      const btnReloadCmd = document.getElementById('btnReloadCmdStatus');
+      if (btnReloadCmd) {
+        btnReloadCmd.addEventListener('click', function () {
+          const rf = document.getElementById('btnRefreshNow');
+          if (rf) rf.click();
         });
       }
 
@@ -4191,6 +6070,233 @@
         });
       }
 
+
+      // [v4.49.39] 모바일 신규(요청)/접수/진행(배차·픽업)/완료 카드 리스트 렌더러
+      let mobStatusTabMode = 'REQ';
+      let mobStatusSubMode = 'ALL';
+      let mobCompactMemoHidden = false;
+      let mobForceShowDrawer = false;
+
+      function syncMobStatusDrawerVisibility() {
+        const drawer = document.getElementById('mobStatusOrderDrawer');
+        if (!drawer) return;
+        const isMob = isMobileViewportActive();
+        const isOrderView = currentMobileView === 'orders_req' || currentMobileView === 'orders_prog' || currentMobileView === 'orders_done';
+        const shouldShow = isMob && (isOrderView || mobForceShowDrawer);
+        drawer.style.display = shouldShow ? 'block' : 'none';
+        const mapCard = document.getElementById('liveMapCard');
+        const coachCard = document.getElementById('myCoachCard');
+        if (isMob && currentMobileView === 'map') {
+          if (mapCard) mapCard.style.display = mobForceShowDrawer ? 'none' : 'flex';
+          if (coachCard) coachCard.style.display = mobForceShowDrawer ? 'none' : 'block';
+        }
+      }
+
+      function renderMobileStatusOrderDrawer() {
+        const drawer = document.getElementById('mobStatusOrderDrawer');
+        const listEl = document.getElementById('mobStatusCardsList');
+        if (!drawer || !listEl) return;
+
+        if (currentMobileView === 'orders_req') {
+          mobForceShowDrawer = true;
+          if (mobStatusTabMode !== 'REQ' && mobStatusTabMode !== 'RCV') mobStatusTabMode = 'REQ';
+        } else if (currentMobileView === 'orders_prog') {
+          mobForceShowDrawer = true;
+          mobStatusTabMode = 'PROG';
+        } else if (currentMobileView === 'orders_done') {
+          mobForceShowDrawer = true;
+          mobStatusTabMode = 'DONE';
+        }
+
+        syncMobStatusDrawerVisibility();
+        if (drawer.style.display === 'none') return;
+
+        const isMgrOrAbove = isBranchManagerOrAbove();
+        const snap = (drivePayload && drivePayload.liveSummary) || null;
+        const c = (snap && snap.counts) || { rcv: 0, req: 0, dsp: 0, pkp: 0, doneToday: 0 };
+        const ledger = (drivePayload && drivePayload.analyticsLedger) || { days: {} };
+        const dayKeys = Object.keys(ledger.days || {}).sort();
+        const latestDay = dayKeys.length ? ledger.days[dayKeys[dayKeys.length - 1]] : null;
+
+        const cntReqEl = document.getElementById('mobStCntReq');
+        const cntRcvEl = document.getElementById('mobStCntRcv');
+        const cntProgEl = document.getElementById('mobStCntProg');
+        const cntDoneEl = document.getElementById('mobStCntDone');
+        if (cntReqEl) cntReqEl.textContent = String(c.req || 0);
+        if (cntRcvEl) cntRcvEl.textContent = String(c.rcv || 0);
+        if (cntProgEl) cntProgEl.textContent = String((c.dsp || 0) + (c.pkp || 0));
+        if (cntDoneEl) cntDoneEl.textContent = String(c.doneToday || 0);
+
+        drawer.querySelectorAll('.mob-st-tab[data-mob-st]').forEach(function (b) {
+          b.classList.toggle('active', b.getAttribute('data-mob-st') === mobStatusTabMode);
+        });
+        const subBar = document.getElementById('mobStatusSubFilter');
+        if (subBar) subBar.style.display = mobStatusTabMode === 'PROG' ? 'flex' : 'none';
+
+        const cards = [];
+        const rawFeed = (snap && Array.isArray(snap.liveFeedCalls)) ? snap.liveFeedCalls : [];
+        const riders = (snap && Array.isArray(snap.riders)) ? snap.riders : [];
+
+        if (mobStatusTabMode === 'REQ' || mobStatusTabMode === 'RCV') {
+          const targetSt = mobStatusTabMode === 'REQ' ? '요청' : '접수';
+          if (!isMgrOrAbove && targetSt === '접수') {
+            listEl.innerHTML = '<div class="empty-box">하위관리자 권한에서는 요청·진행(배차·픽업) 상태만 확인됩니다.</div>';
+            return;
+          }
+          rawFeed.filter(function (it) { return it && it.status === targetSt; }).slice(0, 12).forEach(function (it) {
+            cards.push({
+              cls: targetSt === '요청' ? 'st-req' : 'st-rcv',
+              topTitle: (it.sArea ? ('[' + it.sArea + '] ') : '') + (it.store || '-'),
+              rightBadge: (it.pickupMin !== null && it.pickupMin !== undefined) ? (it.pickupMin + '분') : targetSt,
+              rightUrgent: Number(it.pickupMin || 0) <= 0 || targetSt === '요청',
+              addr: it.route || '-',
+              fare: isMgrOrAbove && it.fare !== null ? (Number(it.fare).toLocaleString() + '원') : '',
+              rider: it.rider || '',
+              memo: ''
+            });
+          });
+        } else if (mobStatusTabMode === 'PROG') {
+          riders.forEach(function (r) {
+            if (!r) return;
+            const rClean = String(r.name || '').replace(/^👑\s*/, '').trim();
+            (Array.isArray(r.calls) ? r.calls : []).forEach(function (cl) {
+              if (!cl) return;
+              const isRefusalLike = Boolean((cl.pickupMin !== null && Number(cl.pickupMin) < 0) || /요EX|불응/i.test(String(cl.reqMemo || '') + ' ' + String(cl.store || '')));
+              if (mobStatusSubMode === 'DSP' && cl.status !== '배차') return;
+              if (mobStatusSubMode === 'PKP' && cl.status !== '픽업') return;
+              if (mobStatusSubMode === 'REFUSAL' && !isRefusalLike) return;
+              cards.push({
+                cls: cl.status === '픽업' ? 'st-pkp' : 'st-dsp',
+                topTitle: '[' + (cl.status || '진행') + '] ' + (cl.store || '-') + (isRefusalLike ? ' · 요EX/불응' : ''),
+                rightBadge: (cl.remMin || 0) + '분(' + (cl.finishClock || '-') + ')',
+                rightUrgent: Number(cl.overrunMin || 0) >= 10 || isRefusalLike,
+                addr: cl.destShort || cl.destDetailAddr || '-',
+                fare: isMgrOrAbove && cl.fare !== null && cl.fare !== undefined ? (Number(cl.fare).toLocaleString() + '원') : '',
+                rider: rClean,
+                memo: cl.reqMemo || ''
+              });
+            });
+          });
+          if (mobStatusSubMode === 'TIME') {
+            cards.sort(function (a, b) { return parseInt(a.rightBadge, 10) - parseInt(b.rightBadge, 10); });
+          }
+        } else if (mobStatusTabMode === 'DONE') {
+          if (!isMgrOrAbove) {
+            listEl.innerHTML = '<div class="empty-box">완료 내역은 지사장급 이상에서 확인됩니다.</div>';
+            return;
+          }
+          const stMap = (latestDay && latestDay.stores) || {};
+          Object.keys(stMap).slice(0, 12).forEach(function (sk) {
+            const sr = stMap[sk];
+            if (!sr) return;
+            cards.push({
+              cls: 'st-done',
+              topTitle: sk,
+              rightBadge: '완료 ' + (sr.count || 0) + '건',
+              rightUrgent: false,
+              addr: '평균 ' + (sr.totalKm && sr.count ? (sr.totalKm / sr.count).toFixed(1) + 'km' : '-'),
+              fare: Number(sr.grossFare || 0).toLocaleString() + '원',
+              rider: '',
+              memo: ''
+            });
+          });
+        }
+
+        if (!cards.length) {
+          listEl.innerHTML = '<div class="empty-box">해당 상태의 표시할 내역이 없습니다. (최대 12건 표시)</div>';
+          return;
+        }
+
+        listEl.innerHTML = cards.slice(0, 12).map(function (c) {
+          return (
+            '<div class="mob-order-card ' + c.cls + '">' +
+              '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">' +
+                '<strong style="font-size:15px;color:#0f172a;">' + esc(c.topTitle) + '</strong>' +
+                '<span style="font-size:15px;font-weight:900;color:' + (c.rightUrgent ? '#dc2626' : '#0f172a') + ';white-space:nowrap;">' + esc(c.rightBadge) + '</span>' +
+              '</div>' +
+              '<div style="font-size:13px;color:#334155;margin-top:4px;">' + esc(c.addr) + '</div>' +
+              '<div style="margin-top:6px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;">' +
+                '<div>' +
+                  (c.fare ? ('<span class="mob-chip-pill">' + esc(c.fare) + '</span>') : '') +
+                  (c.rider ? ('<span class="mob-chip-pill">🏍️ ' + esc(c.rider) + '</span>') : '') +
+                '</div>' +
+              '</div>' +
+              (!mobCompactMemoHidden && c.memo ? ('<div style="font-size:12.5px;color:#b45309;font-weight:700;margin-top:5px;">요청: ' + esc(c.memo) + '</div>') : '') +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      const mobDrawerEl2 = document.getElementById('mobStatusOrderDrawer');
+      if (mobDrawerEl2) {
+        mobDrawerEl2.querySelectorAll('.mob-st-tab[data-mob-st]').forEach(function (tBtn) {
+          tBtn.addEventListener('click', function () {
+            mobStatusTabMode = tBtn.getAttribute('data-mob-st') || 'REQ';
+            renderMobileStatusOrderDrawer();
+          });
+        });
+        mobDrawerEl2.querySelectorAll('.feed-flt-btn[data-mob-sub]').forEach(function (sBtn) {
+          sBtn.addEventListener('click', function () {
+            mobStatusSubMode = sBtn.getAttribute('data-mob-sub') || 'ALL';
+            mobDrawerEl2.querySelectorAll('.feed-flt-btn[data-mob-sub]').forEach(function (x) {
+              x.classList.toggle('active', x === sBtn);
+            });
+            renderMobileStatusOrderDrawer();
+          });
+        });
+      }
+      const btnMobCompact = document.getElementById('btnMobCompactToggle');
+      if (btnMobCompact) {
+        btnMobCompact.addEventListener('click', function () {
+          mobCompactMemoHidden = !mobCompactMemoHidden;
+          btnMobCompact.textContent = mobCompactMemoHidden ? '간편모드 OFF' : '간편모드 ON';
+          renderMobileStatusOrderDrawer();
+        });
+      }
+      const btnMobBackMap = document.getElementById('btnMobBackToRealMap');
+      if (btnMobBackMap) {
+        btnMobBackMap.addEventListener('click', function () {
+          mobForceShowDrawer = false;
+          setMobileFocusView('map');
+        });
+      }
+
+
+      // [v4.49.40] 라이트 / 블랙(다크) 모드 전환 컨트롤러
+      const SH_THEME_KEY = 'sh_dash_theme_mode_v1';
+      function loadDashThemeMode() {
+        try {
+          const v = localStorage.getItem(SH_THEME_KEY);
+          return (v === 'DARK' || v === 'LIGHT') ? v : 'LIGHT';
+        } catch (e) { return 'LIGHT'; }
+      }
+      function applyDashThemeMode(mode) {
+        const clean = mode === 'DARK' ? 'DARK' : 'LIGHT';
+        try { localStorage.setItem(SH_THEME_KEY, clean); } catch (e) {}
+        document.body.classList.toggle('sh-theme-dark', clean === 'DARK');
+        const btn = document.getElementById('btnToggleThemeMode');
+        if (btn) {
+          btn.textContent = clean === 'DARK' ? '☀️ 라이트모드' : '🌙 블랙모드';
+        }
+        const dBtn = document.getElementById('btnMobDrawerTheme');
+        if (dBtn) {
+          dBtn.textContent = clean === 'DARK' ? '☀️ 라이트' : '🌙 블랙';
+        }
+      }
+      const btnThemeHdr = document.getElementById('btnToggleThemeMode');
+      if (btnThemeHdr) {
+        btnThemeHdr.addEventListener('click', function () {
+          applyDashThemeMode(loadDashThemeMode() === 'DARK' ? 'LIGHT' : 'DARK');
+        });
+      }
+      const btnThemeMob = document.getElementById('btnMobDrawerTheme');
+      if (btnThemeMob) {
+        btnThemeMob.addEventListener('click', function () {
+          applyDashThemeMode(loadDashThemeMode() === 'DARK' ? 'LIGHT' : 'DARK');
+        });
+      }
+      applyDashThemeMode(loadDashThemeMode());
+
       // 자동 로그인 체크
       if (currentSession && currentSession.autoLogin && currentSession.id) {
         enterDashboard('');
@@ -4202,6 +6308,22 @@
       }
     })();
   </script>
+
+  
+  <!-- 최고마스터(ondal78) 전용: 지사장 계정 조회·승인·지사 변경 관리 카드 -->
+  <div id="adminUserManageCard" class="card" style="display:none;max-width:1180px;margin:0 auto 10px;border-color:#f59e0b;background:#fffbeb;">
+    <div class="card-hdr">
+      <div>
+        <div class="card-title">👑 최고마스터(ondal78) · 지사장 계정 목록 &amp; 승인 관리</div>
+        <div style="font-size:11.5px;color:#78350f;">현재 지사의 지사장 아이디·상태를 확인하고 가입 신청 승인, 지사 변경, 사용 제한을 바로 처리합니다.</div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <span id="pendingBadge" class="pill pill-warn">승인대기 0명</span>
+        <button id="btnCopyMagicLink2" class="btn-primary" type="button" style="padding:4px 9px;font-size:11.5px;">🔗 접속링크 복사</button>
+      </div>
+    </div>
+    <div id="usersTableWrap" class="table-wrap" style="background:#ffffff;"></div>
+  </div>
 
   <!-- 모든 메뉴 최하단 공통 Gemini 채팅 & 모바일 음성입력·음성답변 독 -->
   <div id="geminiChatDock" class="ai-chat-dock">
@@ -4483,6 +6605,20 @@
       }
     })();
   </script>
+
+  
+  <!-- 모바일 전용 하단 단일기능 풀스크린 전환 바 -->
+  <nav id="mobileBottomBar" class="mobile-bottom-bar" aria-label="모바일 기능 전환">
+    <button class="m-tab-btn active" data-mview="map" type="button"><span class="m-ico">🗺️</span><span>지도</span></button>
+    <button class="m-tab-btn" data-mview="alerts" type="button"><span class="m-ico">🚨</span><span>경보</span><span id="mAlertCntBadge" class="m-tab-badge">0</span></button>
+    <button class="m-tab-btn" data-mview="riders" type="button"><span class="m-ico">🏍️</span><span>기사</span></button>
+    <button class="m-tab-btn" data-mview="collab" type="button" style="display:none;"><span class="m-ico">🤝</span><span>교환</span></button>
+    <button class="m-tab-btn" data-mview="command" type="button"><span class="m-ico">📢</span><span>지시</span></button>
+    <button class="m-tab-btn" data-mview="feed" type="button" style="display:none;"><span class="m-ico">📋</span><span>콜피드</span></button>
+    <button class="m-tab-btn" data-mview="analytics" type="button"><span class="m-ico">📊</span><span>실적</span></button>
+    <button class="m-tab-btn" data-mview="learn" type="button"><span class="m-ico">🎯</span><span>성향</span></button>
+    <button class="m-tab-btn" data-mview="ai" type="button"><span class="m-ico">🤖</span><span>비서</span></button>
+  </nav>
 
   <!-- 최소화 상태 플로팅 관제 배지 (상황 양호=파랑 ~ 위급/경보 증가=붉은색 동적 변화) -->
   <div id="shFloatingBadge" class="sh-floating-badge" role="button" tabindex="0" title="눌러서 관제 창 열기 (드래그 이동 가능)">
