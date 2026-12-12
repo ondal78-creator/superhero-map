@@ -1158,13 +1158,53 @@
       border: 1px solid #cbd5e1;
       color: #0f172a;
     }
+    /* [v4.49.45] 폰 화면 지도 최대화 + 주문/기사 목록 하단 미니 접이식 바 */
+    .mob-drawer-collapsed #mobStatusTabsBar,
+    .mob-drawer-collapsed #mobStatusSubFilter,
+    .mob-drawer-collapsed #mobStatusCardsList {
+      display: none !important;
+    }
     @media (max-width: 768px) {
-      body.mobile-app-active[data-mview="map"] #liveMapCard,
       body.mobile-app-active[data-mview="map"] #myCoachCard {
         display: none !important;
       }
+      body.mobile-app-active[data-mview="map"] #liveMapCard {
+        display: flex !important;
+        flex-direction: column !important;
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 4px 6px !important;
+      }
+      body.mobile-app-active[data-mview="map"] #liveKakaoMapWrap {
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        height: 100% !important;
+      }
       body.mobile-app-active[data-mview="map"] #mobStatusOrderDrawer {
-        display: block !important;
+        display: flex !important;
+        flex-direction: column !important;
+        flex: 0 0 auto !important;
+        margin: 4px 6px 2px !important;
+        padding: 6px 8px !important;
+        border-radius: 10px !important;
+        z-index: 9300 !important;
+      }
+      body.mobile-app-active[data-mview="map"] #mobStatusOrderDrawer:not(.mob-drawer-collapsed) {
+        max-height: 46dvh !important;
+      }
+      body.mobile-app-active[data-mview="orders_req"] #liveMapCard,
+      body.mobile-app-active[data-mview="orders_prog"] #liveMapCard,
+      body.mobile-app-active[data-mview="orders_done"] #liveMapCard {
+        display: none !important;
+      }
+      body.mobile-app-active[data-mview="orders_req"] #mobStatusOrderDrawer,
+      body.mobile-app-active[data-mview="orders_prog"] #mobStatusOrderDrawer,
+      body.mobile-app-active[data-mview="orders_done"] #mobStatusOrderDrawer {
+        display: flex !important;
+        flex: 1 1 auto !important;
+        max-height: none !important;
       }
     }
 
@@ -1230,6 +1270,57 @@
     body.sh-theme-dark table td {
       border-color: #1e293b !important;
       color: #f1f5f9 !important;
+    }
+
+
+    /* [v4.49.44] 폰 화면 위아래 스크롤 최소화/잠금 · 한 화면 고정 레이아웃 */
+    @media (max-width: 768px) {
+      body.mobile-app-active {
+        height: 100dvh !important;
+        max-height: 100dvh !important;
+        overflow: hidden !important;
+        padding-bottom: 54px !important;
+      }
+      body.mobile-app-active .app-wrap.open {
+        height: calc(100dvh - 54px) !important;
+        max-height: calc(100dvh - 54px) !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+        display: flex !important;
+        flex-direction: column !important;
+      }
+      body.mobile-app-active #pane-live,
+      body.mobile-app-active #pane-live > .card {
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        max-height: 100% !important;
+        overflow: hidden !important;
+        display: flex !important;
+        flex-direction: column !important;
+      }
+      body.mobile-app-active .mob-status-drawer {
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        overflow: hidden !important;
+        margin: 4px 6px !important;
+      }
+      body.mobile-app-active #mobStatusCardsList {
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+      }
+      body.mobile-app-active[data-mview="map"] #liveKakaoMapWrap {
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+      }
+      body.mobile-app-active .mobile-bottom-bar.open {
+        height: 54px !important;
+      }
     }
 
   </style>
@@ -1326,7 +1417,6 @@
       </div>
       <div class="hdr-actions">
         <button id="btnToggleThemeMode" type="button" style="background:#1e293b;color:#f8fafc;border-color:#475569;" title="라이트/블랙(다크) 화면 모드 전환">🌙 블랙모드</button>
-        <button id="btnMinimizeToBadge" class="sh-badge-btn" type="button" title="창을 최소화해 알람 배지로 띄우기">🔘 배지화</button>
         <button id="btnSubManagerModal" class="btn-amber" type="button" style="display:none;" title="지사 하위 관리자 계정(최대 3개) 및 노출 항목 설정">👥 하위관리자</button>
         <button id="btnRefreshNow" class="btn-green" type="button">🔄 최신 동기화</button>
         <button id="btnCopyMagicLink" class="btn-primary" type="button" title="웹앱 주소가 포함된 원클릭 접속 링크 복사">🔗 폰 접속링크 복사</button>
@@ -1505,12 +1595,12 @@
 
         <!-- [v4.49.39] 폰 관제 스타일 신규(요청)/접수/진행(배차·픽업)/완료 카드 리스트 -->
         <div id="mobStatusOrderDrawer" class="mob-status-drawer">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">
-            <strong style="font-size:14px;color:#0f172a;">📋 폰 관제 주문 현황</strong>
-            <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
-              <button id="btnMobDrawerTheme" type="button" style="min-height:32px!important;padding:4px 8px!important;font-size:11.5px!important;">🌙/☀️ 모드</button>
-              <button id="btnMobCompactToggle" type="button" style="min-height:32px!important;padding:4px 8px!important;font-size:11.5px!important;">간편모드 ON</button>
-              <button id="btnMobBackToRealMap" type="button" class="btn-primary" style="min-height:32px!important;padding:4px 9px!important;font-size:11.5px!important;">🗺️ 실지도 보기</button>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;margin-bottom:4px;">
+            <strong id="mobDrawerMiniSummary" style="font-size:12.5px;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">📋 주문·기사 (접힘)</strong>
+            <div style="display:flex;gap:4px;align-items:center;flex-shrink:0;">
+              <button id="btnMobDrawerTheme" type="button" style="min-height:28px!important;padding:2px 7px!important;font-size:11px!important;">🌙 블랙</button>
+              <button id="btnMobCompactToggle" type="button" style="min-height:28px!important;padding:2px 7px!important;font-size:11px!important;">간편</button>
+              <button id="btnMobBackToRealMap" type="button" class="btn-primary" style="min-height:28px!important;padding:2px 8px!important;font-size:11px!important;">▲ 목록펼치기</button>
             </div>
           </div>
           <div id="mobStatusTabsBar" class="mob-st-tabs">
@@ -6086,16 +6176,27 @@
 
       function syncMobStatusDrawerVisibility() {
         const drawer = document.getElementById('mobStatusOrderDrawer');
+        const toggleBtn = document.getElementById('btnMobBackToRealMap');
+        const sumEl = document.getElementById('mobDrawerMiniSummary');
         if (!drawer) return;
         const isMob = isMobileViewportActive();
         const isOrderView = currentMobileView === 'orders_req' || currentMobileView === 'orders_prog' || currentMobileView === 'orders_done';
-        const shouldShow = isMob && (isOrderView || mobForceShowDrawer);
-        drawer.style.display = shouldShow ? 'block' : 'none';
-        const mapCard = document.getElementById('liveMapCard');
-        const coachCard = document.getElementById('myCoachCard');
-        if (isMob && currentMobileView === 'map') {
-          if (mapCard) mapCard.style.display = mobForceShowDrawer ? 'none' : 'flex';
-          if (coachCard) coachCard.style.display = mobForceShowDrawer ? 'none' : 'block';
+        const isMapView = currentMobileView === 'map';
+        if (!isMob || (!isOrderView && !isMapView)) {
+          drawer.style.display = 'none';
+          return;
+        }
+        drawer.style.display = 'flex';
+        const expanded = isOrderView || mobForceShowDrawer;
+        drawer.classList.toggle('mob-drawer-collapsed', !expanded);
+        if (toggleBtn) {
+          toggleBtn.textContent = isOrderView ? '🗺️ 큰지도' : (expanded ? '▼ 목록접기' : '▲ 목록펼치기');
+        }
+        const snap = (drivePayload && drivePayload.liveSummary) || null;
+        const c = (snap && snap.counts) || { req: 0, rcv: 0, dsp: 0, pkp: 0, doneToday: 0 };
+        const rs = (snap && snap.riderSummary) || { working: 0, idle: 0 };
+        if (sumEl) {
+          sumEl.textContent = '📋 요청' + (c.req || 0) + '·진행' + ((c.dsp || 0) + (c.pkp || 0)) + ' · 🏍️' + (rs.working || 0) + '명';
         }
       }
 
@@ -6263,8 +6364,13 @@
       const btnMobBackMap = document.getElementById('btnMobBackToRealMap');
       if (btnMobBackMap) {
         btnMobBackMap.addEventListener('click', function () {
-          mobForceShowDrawer = false;
-          setMobileFocusView('map');
+          if (currentMobileView !== 'map') {
+            mobForceShowDrawer = false;
+            setMobileFocusView('map');
+          } else {
+            mobForceShowDrawer = !mobForceShowDrawer;
+            renderMobileStatusOrderDrawer();
+          }
         });
       }
 
@@ -6628,11 +6734,6 @@
   </nav>
 
   <!-- 최소화 상태 플로팅 관제 배지 (상황 양호=파랑 ~ 위급/경보 증가=붉은색 동적 변화) -->
-  <div id="shFloatingBadge" class="sh-floating-badge" role="button" tabindex="0" title="눌러서 관제 창 열기 (드래그 이동 가능)">
-    <span id="shBadgeLabel">관제 대기</span>
-    <span id="shBadgeCount" class="sh-badge-count">0건</span>
-  </div>
-
-</body>
+  </body>
 
 </html>
