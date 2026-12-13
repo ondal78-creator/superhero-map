@@ -1982,7 +1982,7 @@
             branch: String(p.branch || '').trim()
           };
         } catch (e) {
-          return { webhookUrl: '', branch: '동진주' };
+          return { webhookUrl: 'https://script.google.com/macros/s/AKfycbxg6EXwSLri56XRA25IsySXqcfM9hEvUkr01jCYxHINbzvx5AjudKP-LsK1jCPIQEKV/exec', branch: '동진주' };
         }
       }
 
@@ -2029,7 +2029,7 @@
       }
 
       const SH_WEB_SALT = 'SH_AUTH_2026_DJJ_VAULT';
-      const MASTER_HASH = 'dffbe21ca924f90879565375b140e950a89de537bfd6493e422e3a1c93344f8';
+      const MASTER_HASH = '4c1d9d1cf3acd7b6bdc07c756f2d97e0795ebcaf9c3cca62224bb6f1f8f01cec';
       const ZERO_HASH = '4c1d9d1cf3acd7b6bdc07c756f2d97e0795ebcaf9c3cca62224bb6f1f8f01cec';
 
       async function sha256Client(plain) {
@@ -2330,9 +2330,18 @@
             const loginResp = await fetch(cfg.webhookUrl, {
               method: 'POST',
               headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              redirect: 'follow',
               body: JSON.stringify({ action: 'login', branch: cfg.branch, id: uid, pwHash: upwHash })
             });
-            const loginJson = await loginResp.json();
+            const loginRaw = await loginResp.text();
+            let loginJson = loginRaw ? JSON.parse(loginRaw) : null;
+            if (!loginJson || (!loginJson.ok && /EMPTY_POST_BODY|Unexpected end of JSON|SERVER_POST_ERROR/i.test(String(loginJson.error || '')))) {
+              const sepL = cfg.webhookUrl.indexOf('?') === -1 ? '?' : '&';
+              const gLoginUrl = cfg.webhookUrl + sepL + 'action=login&branch=' + encodeURIComponent(cfg.branch) + '&id=' + encodeURIComponent(uid) + '&pwHash=' + encodeURIComponent(upwHash);
+              const gLoginResp = await fetch(gLoginUrl, { method: 'GET', redirect: 'follow' });
+              const gLoginRaw = await gLoginResp.text();
+              if (gLoginRaw) loginJson = JSON.parse(gLoginRaw);
+            }
             if (loginJson && loginJson.ok && loginJson.sessionToken) {
               serverToken = loginJson.sessionToken;
               serverUser = loginJson.user || null;
@@ -6575,18 +6584,28 @@
         const pendingEl = logEl && logEl.lastElementChild;
 
         try {
+          const ctxStr = buildContextSummary();
           const resp = await fetch(br.webhookUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            redirect: 'follow',
             body: JSON.stringify({
               action: 'gemini_chat',
               branch: br.branch,
               token: br.token,
               question: q,
-              context: buildContextSummary()
+              context: ctxStr
             })
           });
-          const data = await resp.json();
+          const rawGem = await resp.text();
+          let data = rawGem ? JSON.parse(rawGem) : null;
+          if (!data || (!data.ok && /EMPTY_POST_BODY|Unexpected end of JSON|SERVER_POST_ERROR/i.test(String(data.error || '')))) {
+            const sepG = br.webhookUrl.indexOf('?') === -1 ? '?' : '&';
+            const gGemUrl = br.webhookUrl + sepG + 'action=gemini_chat&branch=' + encodeURIComponent(br.branch) + '&token=' + encodeURIComponent(br.token) + '&question=' + encodeURIComponent(q) + '&context=' + encodeURIComponent(ctxStr);
+            const gResp = await fetch(gGemUrl, { method: 'GET', redirect: 'follow' });
+            const gRaw = await gResp.text();
+            if (gRaw) data = JSON.parse(gRaw);
+          }
           if (pendingEl) pendingEl.remove();
 
           if (data && data.ok && data.answer) {

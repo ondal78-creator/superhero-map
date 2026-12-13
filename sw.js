@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sh-dash-pwa-v44942';
+const CACHE_NAME = 'sh-dash-pwa-v44953';
 
 self.addEventListener('install', function (event) {
   self.skipWaiting();
